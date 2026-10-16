@@ -28,10 +28,10 @@
  * Phase 0 emits a minimal card; run/build sections arrive in Phase 5.
  */
 static void rg_write_outcard(void) {
-    riv->outcard_len = riv_snprintf(
-        (char *)riv->outcard, RIV_SIZE_OUTCARD,
-        "JSON{\"game\":\"%s\",\"version\":\"%s\",\"phase\":0,\"frames\":%d}", RG_GAME_NAME,
-        rg_version_string(), (int)riv->frame);
+    riv->outcard_len =
+        riv_snprintf((char *)riv->outcard, RIV_SIZE_OUTCARD,
+                     "JSON{\"game\":\"%s\",\"version\":\"%s\",\"phase\":0,\"frames\":%d}",
+                     RG_GAME_NAME, rg_version_string(), (int)riv->frame);
 }
 
 static void rg_draw_title(long frame) {
@@ -48,8 +48,8 @@ static void rg_draw_title(long frame) {
     riv_draw_text("PRESS ANY KEY", RIV_SPRITESHEET_FONT_5X7, RIV_CENTER, RG_SCREEN_WIDTH / 2,
                   RG_SCREEN_HEIGHT - 24, 1, prompt_col);
 
-    riv_draw_text(riv_tprintf("v%s", rg_version_string()), RIV_SPRITESHEET_FONT_3X5, RIV_BOTTOMRIGHT,
-                  RG_SCREEN_WIDTH - 1, RG_SCREEN_HEIGHT - 1, 1, RG_COLOR_SUBTITLE);
+    riv_draw_text(riv_tprintf("v%s", rg_version_string()), RIV_SPRITESHEET_FONT_3X5,
+                  RIV_BOTTOMRIGHT, RG_SCREEN_WIDTH - 1, RG_SCREEN_HEIGHT - 1, 1, RG_COLOR_SUBTITLE);
 }
 
 int main(void) {
