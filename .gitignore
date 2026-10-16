@@ -7,6 +7,9 @@
 # Local RIV toolchain checkout (upstream rives-io/riv)
 /riv/
 
+# Fetched libriv header (make lint)
+/.riv/
+
 # Editor / IDE
 .vscode/
 .idea/
