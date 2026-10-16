@@ -1,0 +1,17 @@
+# Build artifacts
+*.sqfs
+*.rivlog
+*.outcard
+*.o
+
+# Local RIV toolchain checkout (upstream rives-io/riv)
+/riv/
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
