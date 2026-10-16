@@ -1,0 +1,18 @@
+# id,name,physical,magic,mp,damage_type,rank,level,art16_x,art16_y,art_x,art_y,desc_0,desc_1,desc_2,description_text,number_of_instances,effects,class_id
+-1,Empty,0.0,0.0,0.0,-1,-1,1,96,112,224,224,-1,-1,0,,0,,-1
+1,Wind Arrow,100.0,0.0,10.0,0,1,1,0,0,0,0,2,0,0,Shoots a swift gale-infused arrow at the target.,4,target:vulnerable:1,4
+2,Bash,80.0,30.0,10.0,0,1,1,16,0,32,0,3,2,0,Strikes forcefully with a shield to shatter the enemy guard.,4,self:shield:25;target:weak:1,5
+3,Quick Slash,150.0,0.0,20.0,0,2,1,32,0,64,0,2,5,0,Delivers a blindingly fast blade strike across the foe.,4,target:bleed:8,3
+4,Cyclone,0.0,80.0,10.0,1,2,1,48,0,96,0,2,7,0,Summons a swirling vortex of razor winds around the adversary.,4,target:weak:2,6
+5,Brutal Strike,100.0,0.0,1.0,0,1,1,64,0,128,0,2,9,0,Executes an aggressive unyielding cleave with heavy momentum.,4,target:bleed:12,0
+6,Smite,30.0,80.0,10.0,1,2,1,80,0,160,0,3,11,0,Calls down radiant celestial judgment upon the target.,4,self:shield:20,7
+7,Arcane Pulse,0.0,100.0,10.0,1,3,1,96,0,192,0,2,14,0,Releases a pulsating shockwave of raw mystic reverberation.,4,target:poison:10,1
+8,Fireball,0.0,110.0,12.0,1,3,1,112,0,224,0,2,16,0,Hurls a roiling sphere of volatile elemental flame.,4,target:burn:15,2
+9,Wind Arrow+,200.0,0.0,20.0,0,1,2,0,16,0,32,2,18,0,Discharges an empowered tempest bolt piercing through barriers.,0,target:vulnerable:2,4
+10,Bash+,160.0,60.0,10.0,0,1,2,16,16,32,32,3,20,0,Slams violently into the foe with earth-shattering concussive force.,0,self:shield:50;target:weak:2,5
+11,Quick Slash+,300.0,0.0,40.0,0,2,2,32,16,64,32,2,23,0,Unleashes an instantaneous flurry of lethal lacerations.,0,target:bleed:16,3
+12,Cyclone+,0.0,160.0,20.0,1,2,2,48,16,96,32,2,25,0,Unleashes a raging storm of arcane blades eviscerating the enemy.,0,target:weak:3,6
+13,Brutal Strike+,200.0,0.0,1.0,0,1,2,64,16,128,32,2,27,0,Brings down a devastating executioner blow with brutal weight.,0,target:bleed:24,0
+14,Smite+,60.0,160.0,20.0,1,2,2,80,16,160,32,3,29,0,Channels overwhelming divine fury in a blinding pillar of smiting light.,0,self:shield:40,7
+15,Arcane Pulse+,0.0,200.0,20.0,1,3,2,96,16,192,32,2,32,0,Detonates concentrated mystic resonances shattering eldritch defenses.,0,target:poison:20,1
+16,Fireball+,0.0,220.0,24.0,1,3,2,112,16,224,32,2,34,0,Ignites a catastrophic conflagration of hellfire engulfing the battlefield.,0,target:burn:30,2

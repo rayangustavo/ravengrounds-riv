@@ -1,0 +1,17 @@
+# key,value
+enemy_base_HP,100.0
+enemy_base_MP,100.0
+enemy_base_physical_power,10.0
+enemy_base_magic_power,10.0
+enemy_base_armor,5.0
+enemy_base_magic_resistance,5.0
+player_level_up_base_HP,450.0
+player_level_up_scale_HP,50.0
+player_level_up_base_MP,450.0
+player_level_up_scale_MP,50.0
+player_level_up_speed_add,1.0
+shop_start_sp,10
+shop_refresh_cost,1
+shop_buy_cost,3
+shop_sell_gain,1
+battle_defense_divisor,100.0
