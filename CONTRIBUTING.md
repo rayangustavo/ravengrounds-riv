@@ -41,6 +41,10 @@ make build     # build the cartridge (requires the RIV SDK)
 make run       # play the cartridge
 ```
 
+The recommended setup is described in
+[`docs/development-environment.md`](docs/development-environment.md): develop
+this cartridge inside WSL2, keeping the Godot original on Windows.
+
 The RIV toolchain only runs on Linux (or via Docker). Most of the pure logic
 can be developed and tested on any platform thanks to the native test target.
 
