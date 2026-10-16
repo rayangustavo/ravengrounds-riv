@@ -1,0 +1,6 @@
+{
+    "name": "RAVENGROUNDS",
+    "summary": "A verifiable dark-fantasy roguelite auto-battler.",
+    "description": "Draft skills, gear up and fight your way through a run. Every run is deterministic and its outcome can be verified on-chain through Cartesi Rollups.",
+    "tags": ["roguelite", "auto-battler", "dark fantasy", "turn-based"]
+}
