@@ -6,11 +6,14 @@
 
 static void test_parity_full_database_load(void) {
     rg_database_t db;
+    rg_database_init(&db);
+
     bool ok = rg_database_load_from_files(&db, "assets/data/game_config.csv",
                                           "assets/data/classes.csv", "assets/data/skills.csv");
 
     if (!ok) {
         // Fallback relative to tests/ dir
+        rg_database_init(&db);
         ok = rg_database_load_from_files(&db, "../assets/data/game_config.csv",
                                          "../assets/data/classes.csv", "../assets/data/skills.csv");
     }

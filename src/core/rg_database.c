@@ -182,7 +182,6 @@ bool rg_database_load_from_tables(rg_database_t *db, const rg_csv_table_t *confi
                                   const rg_csv_table_t *skills_table) {
     if (!db)
         return false;
-    rg_database_init(db);
 
     if (config_table) {
         rg_game_config_from_table(config_table, &db->config);
@@ -197,6 +196,7 @@ bool rg_database_load_from_strings(rg_database_t *db, const char *config_csv,
                                    const char *classes_csv, const char *skills_csv) {
     if (!db)
         return false;
+    rg_database_init(db);
 
     rg_csv_table_t cfg_tbl, cls_tbl, skl_tbl;
     rg_csv_table_init(&cfg_tbl);
@@ -222,6 +222,7 @@ bool rg_database_load_from_files(rg_database_t *db, const char *config_path,
                                  const char *classes_path, const char *skills_path) {
     if (!db)
         return false;
+    rg_database_init(db);
 
     rg_csv_table_t cfg_tbl, cls_tbl, skl_tbl;
     rg_csv_table_init(&cfg_tbl);
