@@ -137,6 +137,10 @@ and `make format` leaves no diff.
   `RG_CHECK_STR_EQ`, `RG_RUN`, `rg_test_report`).
 - **Output card** (`riv->outcard`): written only from deterministic state;
   fields are added, never repurposed (see ADR-0004).
+- **Engineering Principles (C99, SOLID & Game Architecture):**
+  - **SOLID in C:** Single Responsibility per module (`rg_*.[ch]`); Open/Closed via data-driven balance CSVs; Interface Segregation via granular, focused headers; Dependency Inversion via pure data models without platform bindings.
+  - **Memory & Safety:** Const-correctness on read-only pointers; bounded buffer operations (`snprintf`, `strncpy` with null-termination guarantees); defensive bounds checks; zero heap allocation during the frame loop.
+  - **Game Architecture:** Data-driven game balance; deterministic simulation decoupled from presentation; player actions dispatched as intents.
 
 ## 8. Roadmap / where we are
 
