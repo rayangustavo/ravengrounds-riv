@@ -35,6 +35,7 @@ Keep the subject in the imperative mood and under ~72 characters.
 
 ```sh
 make test      # native unit tests — fast, no RIV toolchain required
+make lint      # host syntax check against the pinned libriv header
 make format    # clang-format
 make build     # build the cartridge (requires the RIV SDK)
 make run       # play the cartridge
@@ -42,6 +43,10 @@ make run       # play the cartridge
 
 The RIV toolchain only runs on Linux (or via Docker). Most of the pure logic
 can be developed and tested on any platform thanks to the native test target.
+
+CI enforces formatting with **clang-format 23.1.3** (installed from pip, pinned
+in `.github/workflows/ci.yml`). Use the same version locally to avoid spurious
+diffs: `pip install "clang-format==23.1.3"`.
 
 ## Pull requests
 
