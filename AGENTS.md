@@ -1,0 +1,176 @@
+# AGENTS.md — Guide for AI Coding Agents
+
+Welcome to **RAVENGROUNDS — RIV** (`ravengrounds-riv`). This file is the primary
+brief for AI assistants working in this repository. Read it before making
+changes.
+
+## 1. What we are building
+
+A ground-up **reimplementation in C99** of the Godot game *RAVENGROUNDS*,
+targeting the **RIV fantasy console** — which runs inside the **Cartesi
+Machine**, a deterministic RISC-V Linux, and can be verified on-chain through
+**Cartesi Rollups**.
+
+- The **same binary** plays locally in the browser (WASM) and re-runs on-chain
+  to **verify** a recorded replay.
+- Therefore a run must be a **pure function of `(seed, inputs, frame)`**.
+- The verified result is the **output card** (JSON) written to `riv->outcard` —
+  see `docs/decisions/0004-output-card-contract.md`. It is the payload for a
+  future NFT mint.
+- **No backend/server**: everything runs locally and is re-simulated
+  deterministically.
+
+Full rationale: `docs/architecture.md`. Delivery plan: `docs/roadmap.md`.
+
+## 2. Two repositories — read the original, port it
+
+| Role | In this environment | On Windows |
+| ---- | ------------------- | ---------- |
+| **This** cartridge (C99) | `<repo-root>` | `<repo-root>` |
+| **Original** Godot game (reference) | `<reference-godot-project>` | `<reference-godot-project>` |
+
+- The Godot project is the **source of truth for game rules, balance and data**.
+  The port must reproduce it 1:1.
+- Read it freely to derive rules, schemas and **parity fixtures**. Do **not**
+  modify it unless explicitly asked.
+- The Godot binary runs from WSL via interop (proven to work):
+  `<godot-headless-bin>`
+  Headless test runner:
+  `... --headless -s <reference-godot-project>/tests/test_runner.gd`
+
+Key reference paths in the original:
+
+- `data/classes.csv`, `data/skills.csv`, `data/game_config.csv` — balance data.
+- `src/data/` — `csv_table.gd`, `character_class_definition.gd`,
+  `skill_definition.gd`, `race_definition.gd`, `game_config.gd`,
+  `game_database.gd`.
+- `src/gameplay/` — `stats.gd`, `damage.gd`, `enemy.gd`, `player_character.gd`,
+  `battle_simulation.gd`, `skill_pool.gd`, `skill_shop.gd`, `armor.gd`,
+  `armor_generator.gd`, `game_run.gd`, `status_container.gd`.
+
+## 3. Environment
+
+- Development happens inside **WSL2 Ubuntu** (native ext4), because the RIV
+  toolchain is Linux-only. See `docs/development-environment.md`.
+- The pure layers (`src/core`, `src/gameplay`) build and test on any host with
+  a C compiler — that is where almost all work happens.
+- Building the actual cartridge requires the **RIV SDK** (`rivemu`,
+  `riv-mksqfs`, `riv-opt-flags`, `riv-strip`), which is **not installed yet**
+  (needs `sudo`/Docker). Do not block pure-layer work on it.
+
+## 4. Architecture — strict layers
+
+```
+        src/ui          presentation: menus, draft, shop, battle
+          │             (libriv software rendering; reads state, emits intents)
+          ▼
+        src/riv         platform: main loop, input, seeded RNG, output card
+          │
+          ▼
+     src/gameplay       pure rules: stats, damage, battle, shop, armour, run
+          │
+          ▼
+       src/core         pure data: CSV parsing, typed definitions, config
+```
+
+Dependencies point **strictly downward**; a layer may only call the layer
+directly below it.
+
+- **`src/core`** — data. Pure C99, **no `riv.h`**.
+- **`src/gameplay`** — rules. Pure C99, **no `riv.h`**, no I/O.
+- **`src/riv`** — platform. Owns `riv_present`, input decoding, the seeded PRNG
+  used to derive run seeds, and the output card. Only this layer and `src/ui`
+  may `#include <riv.h>`.
+- **`src/ui`** — presentation. Reads state, never mutates it directly; player
+  actions become intents fed back to `src/gameplay`.
+
+## 5. Determinism — the core invariant
+
+- Randomness **only** through an explicit seeded PRNG passed in by the caller.
+  Never call `riv_rand()` from `src/core` or `src/gameplay`.
+- **No floating point** in resolved outcomes (damage, crits, rolls) — use
+  fixed-point integers. Floats may appear only in non-gameplay cosmetics.
+- **No wall-clock time**, no environment access, no `rand()`, no use of
+  uninitialised memory.
+- Allocation only at load time; fixed-size buffers inside the frame loop.
+
+If a change can alter a run's outcome, it must be reconstructible from
+`(seed, inputs)`.
+
+## 6. Build, test, lint (day-to-day)
+
+```sh
+make test      # native unit tests (host toolchain, no RIV SDK) — run constantly
+make lint      # syntax-check cartridge sources against the pinned libriv header
+make format    # clang-format the sources
+make build     # build ravengrounds.sqfs (requires the RIV SDK)
+make run       # play it
+make record    # play + record ravengrounds.rivlog + .outcard
+make replay    # re-simulate the replay (must match the outcard)
+```
+
+- `make lint` fetches the **pinned** `riv.h` into `.riv/` (gitignored).
+- Formatting uses **clang-format 23.1.3** — the exact version CI enforces
+  (`pip install "clang-format==23.1.3"`).
+
+**Definition of done for a change:** `make test` passes, `make lint` is clean,
+and `make format` leaves no diff.
+
+## 7. Conventions
+
+- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/),
+  granular (one logical change each), imperative subject ≤ ~72 characters.
+
+  ```
+  feat(core): parse skill effects DSL
+  fix(core): skip '#' comment rows in the CSV parser
+  test(parity): add warrior round-1 golden fixture
+  docs(decisions): record ADR-0005 on fixed-point math
+  ```
+
+- **C style:** `.clang-format` (LLVM base, 4-space indent, 100 columns).
+  Header guards `RG_<MODULE>_H`.
+- **Naming:** public symbols prefixed `rg_`; one `.h`/`.c` pair per module in
+  `src/core` and `src/gameplay`.
+- **Tests:** `tests/test_*.c`, compiled by `tests/Makefile`, using the tiny
+  framework in `tests/rg_test.h` (`RG_CHECK`, `RG_CHECK_EQ_INT`,
+  `RG_CHECK_STR_EQ`, `RG_RUN`, `rg_test_report`).
+- **Output card** (`riv->outcard`): written only from deterministic state;
+  fields are added, never repurposed (see ADR-0004).
+
+## 8. Roadmap / where we are
+
+Phase 0 (scaffolding) is done. **Phase 1 — the `src/core` data layer — is
+next**: a CSV parser for the three balance files, typed structs mirroring the
+Godot definitions, native unit tests, and a parity check that loaded values
+match the original exactly. See `docs/roadmap.md`.
+
+Data shape notes (important for the parser):
+
+- The CSVs begin with a **commented header line** (`# id,class_name,...`) — the
+  parser must treat `#` lines as comments.
+- `classes.csv` columns:
+  `id,class_name,HP,MP,physical_power,magic_power,armor,magic_resistance,critical_chance,speed,initial_skill,art_x,art_y`
+- `skills.csv` columns:
+  `id,name,physical,magic,mp,damage_type,rank,level,art16_x,art16_y,art_x,art_y,desc_0,desc_1,desc_2,description_text,number_of_instances,effects,class_id`
+- `game_config.csv` is a `key,value` dictionary.
+- Numeric values are decimal strings (e.g. `500.0`); `effects` is a small DSL
+  (e.g. `self:shield:25;target:weak:1`).
+
+## 9. Parity strategy
+
+The port is correct if it reproduces the Godot rules. Golden fixtures are
+generated from the Godot **headless**, seeded `BattleSimulation` and asserted
+against the C port. Keep fixtures small, seeded and deterministic; store them
+under `tests/`.
+
+## 10. Gotchas
+
+- `src/core` and `src/gameplay` must **never** `#include <riv.h>` — it breaks
+  native tests and the layering.
+- Plain C99 only — no Godot idioms (`class_name`, `Node`, `@onready`, etc.).
+- The cartridge build is the only step that needs the SDK; never block
+  pure-layer work on it.
+- `.riv/` and `/riv/` are gitignored toolchain artifacts — do not commit them.
+- Build artifacts (`*.sqfs`, `*.elf`, `*.rivlog`, `*.outcard`, and the compiled
+  `tests/test_*` binaries) are gitignored.
