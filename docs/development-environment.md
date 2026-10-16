@@ -60,3 +60,8 @@ or Docker. Follow
 [the upstream instructions](https://github.com/rives-io/riv#compiling-riv-emulator).
 Until then, `.sqfs` builds are the only blocked step — everything else runs
 natively.
+
+## Picking up work
+
+To continue the port, see [`handoff.md`](handoff.md): the current state and a
+ready-to-paste agent kickoff prompt.

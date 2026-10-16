@@ -143,7 +143,8 @@ and `make format` leaves no diff.
 Phase 0 (scaffolding) is done. **Phase 1 — the `src/core` data layer — is
 next**: a CSV parser for the three balance files, typed structs mirroring the
 Godot definitions, native unit tests, and a parity check that loaded values
-match the original exactly. See `docs/roadmap.md`.
+match the original exactly. See `docs/roadmap.md`; for the current state and a
+ready-to-paste session kickoff prompt, see `docs/handoff.md`.
 
 Data shape notes (important for the parser):
 
