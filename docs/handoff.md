@@ -6,8 +6,13 @@ stand, how to start, and a ready-to-paste kickoff prompt.
 ## Where things stand
 
 - **Phase 0 (scaffolding) is complete.** Repository, license, CI, ADRs 0001–0004,
-  the title-screen cartridge and the native test harness all exist and are green
-  (`make test` and `make lint` both pass).
+  the title-screen cartridge and the native test harness all exist and are green.
+- **Phase 1 (data layer) is complete.** The balance files (`classes.csv`, `skills.csv`,
+  `game_config.csv`) are copied into `assets/data/`. Typed definitions (`rg_class`,
+  `rg_skill`, `rg_race`, `rg_config`, `rg_database`) and a pure C99 zero-dependency
+  CSV parser exist under `src/core/`. All 6 native test binaries pass with 330 checks
+  and 0 failures, including `test_parity` which asserts 1:1 numeric and semantic
+  equivalence with the original Godot balance data.
 - The development environment is set up and documented in
   [`development-environment.md`](development-environment.md): work happens
   inside WSL2, with the Godot original on Windows.
@@ -19,17 +24,12 @@ Full plan: [`roadmap.md`](roadmap.md). Build-in-public history:
 [`devlog/`](devlog). Background and invariants: [`../AGENTS.md`](../AGENTS.md)
 and [`architecture.md`](architecture.md).
 
-## Next up: Phase 1 — the `src/core` data layer
+## Next up: Phase 2 — the `src/gameplay` battle core + parity
 
-- A CSV parser for `classes.csv`, `skills.csv`, `game_config.csv`.
-- Typed structs mirroring the Godot definitions (`CharacterClassDefinition`,
-  `SkillDefinition`, `RaceDefinition`, `GameConfig`).
-- Native unit tests, plus a **parity check** that loaded values match the
-  original data exactly.
-
-The source CSVs live in the Godot original at
-`<reference-godot-project>/data/` and are copied into `assets/data/` (the
-Makefile packs `assets/data/*` into the cartridge).
+- Port `stats`, `damage`, `enemy`, `player_character`, and `battle_simulation`.
+- Fixed-point math; explicit seeded PRNG; no `<riv.h>`.
+- **Golden parity fixtures** generated from the Godot headless `BattleSimulation`
+  and asserted against the C port.
 
 ## How to start
 
@@ -62,13 +62,12 @@ Antes de propor mudanças:
 2. Resuma em 5-8 linhas seu entendimento da arquitetura em camadas e das
    regras de determinismo. Se algo do contexto estiver inconsistente, aponte.
 
-Objetivo desta sessão: iniciar a FASE 1 — a camada de dados src/core:
-- Parser de CSV para classes.csv, skills.csv e game_config.csv.
-- Structs tipadas espelhando as definições do Godot (CharacterClassDefinition,
-  SkillDefinition, RaceDefinition, GameConfig).
-- Testes nativos (usando tests/rg_test.h) e um teste de PARIDADE que confira que
-  os valores carregados batem EXATAMENTE com o original.
-- Copie os CSVs do original para assets/data/ (o Makefile empacota assets/data/*).
+Objetivo desta sessão: iniciar a FASE 2 — o núcleo de batalha src/gameplay:
+- Portar stats, damage, enemy, player_character e battle_simulation para C99 puro.
+- Aritmética de ponto fixo para resolução de dano e atributos de combate.
+- Toda aleatoriedade explicitamente derivada de PRNG semeado passado pelo chamador.
+- Testes de paridade áureos (golden parity fixtures) gerados a partir do
+  BattleSimulation headless do Godot.
 
 Restrições inegociáveis:
 - src/core e src/gameplay são C99 puro e NUNCA incluem <riv.h>.
@@ -93,3 +92,4 @@ OK antes de escrever código.
 
 - Display stays at 240x136 with the default 32-colour palette for now, or moves
   to a custom dark-fantasy palette (ADR-0003 leaves this open).
+- Fixed-point format representation for damage calculations (e.g., Q16.16 or 1/100 integer scaling) to record as ADR-0005.

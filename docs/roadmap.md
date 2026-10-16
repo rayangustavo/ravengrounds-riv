@@ -3,7 +3,7 @@
 The port is delivered in phases. Each phase ends in a playable, verifiable
 build, so the project is always in a shippable state.
 
-## Phase 0 — Scaffolding (current)
+## Phase 0 — Scaffolding (complete)
 
 Goal: prove the toolchain end to end.
 
@@ -14,13 +14,13 @@ Goal: prove the toolchain end to end.
 Exit criteria: a `.sqfs` cartridge plays in the web emulator and produces an
 output card on replay.
 
-## Phase 1 — Data layer (`src/core`)
+## Phase 1 — Data layer (`src/core`) (complete)
 
-- CSV parser for `classes.csv`, `skills.csv`, `game_config.csv`.
-- Typed structs mirroring the Godot `CharacterClassDefinition`,
+- [x] CSV parser for `classes.csv`, `skills.csv`, `game_config.csv`.
+- [x] Typed structs mirroring the Godot `CharacterClassDefinition`,
   `SkillDefinition`, `RaceDefinition`, `GameConfig`.
-- Native unit tests for the parser.
-- **Parity check**: loaded values must match the Godot data exactly.
+- [x] Native unit tests for the parser (`test_csv`, `test_config`, `test_race`, `test_database`).
+- [x] **Parity check**: loaded values must match the Godot data exactly (`test_parity`).
 
 ## Phase 2 — Battle core (`src/gameplay`) + parity
 
