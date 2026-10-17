@@ -23,4 +23,13 @@ int rg_ui_text_fx(char *buf, int size, rg_fx_t value, int decimals);
 /* Writes "current/max", both rounded to whole numbers (HP/MP read-outs). */
 int rg_ui_text_ratio(char *buf, int size, rg_fx_t current, rg_fx_t maximum);
 
+/*
+ * Greedy word wrap. Starting at `*offset` (advanced by the call), writes the
+ * next line of `text` — at most `max_cols` characters, broken on spaces, with
+ * runs longer than `max_cols` broken mid-word — into `out` and returns its
+ * length. `out` is always NUL-terminated when `out_size > 0`. Returns 0 when
+ * the text is exhausted, leaving `out` empty.
+ */
+int rg_ui_text_next_line(const char *text, int *offset, int max_cols, char *out, int out_size);
+
 #endif /* RG_UI_TEXT_H */

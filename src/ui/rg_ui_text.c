@@ -1,6 +1,7 @@
 #include "ui/rg_ui_text.h"
 
 #include <stdio.h>
+#include <string.h>
 
 int rg_ui_text_int(char *buf, int size, int value) {
     if (size <= 0) {
@@ -60,4 +61,69 @@ int rg_ui_text_ratio(char *buf, int size, rg_fx_t current, rg_fx_t maximum) {
 
     snprintf(buf, (size_t)size, "%s/%s", current_buf, maximum_buf);
     return current_len + 1 + maximum_len;
+}
+
+int rg_ui_text_next_line(const char *text, int *offset, int max_cols, char *out, int out_size) {
+    int n;
+    int start;
+    int newline;
+    int length;
+    int raw_length;
+    int copy;
+
+    if (out_size <= 0) {
+        return 0;
+    }
+    out[0] = '\0';
+    if (max_cols <= 0) {
+        max_cols = 1;
+    }
+
+    n = (int)strlen(text);
+    start = *offset;
+    while (start < n && (text[start] == ' ' || text[start] == '\n' || text[start] == '\r' ||
+                         text[start] == '\t')) {
+        start++;
+    }
+    if (start >= n) {
+        *offset = start;
+        return 0;
+    }
+
+    newline = start;
+    while (newline < n && text[newline] != '\n') {
+        newline++;
+    }
+
+    if (newline - start <= max_cols) {
+        raw_length = newline - start;
+    } else {
+        int limit = start + max_cols;
+        int space = -1;
+        int i;
+        for (i = limit; i > start; i--) {
+            if (text[i] == ' ') {
+                space = i;
+                break;
+            }
+        }
+        raw_length = (space > start) ? (space - start) : max_cols;
+    }
+
+    /* Trim trailing spaces from the rendered line, but consume them so the next
+     * call does not re-emit them. */
+    length = raw_length;
+    while (length > 0 && text[start + length - 1] == ' ') {
+        length--;
+    }
+
+    copy = length;
+    if (copy > out_size - 1) {
+        copy = out_size - 1;
+    }
+    memcpy(out, text + start, (size_t)copy);
+    out[copy] = '\0';
+
+    *offset = start + raw_length;
+    return length;
 }

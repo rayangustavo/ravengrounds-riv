@@ -1,8 +1,25 @@
 #include "tests/rg_test.h"
 #include "ui/rg_ui_text.h"
 
+#include <string.h>
+
 /* Fixed-point value from a count of quarter units (1/4 = 16384). */
 static rg_fx_t fx_quarters(int quarters) { return (rg_fx_t)((long long)quarters * 16384); }
+
+/* Wraps `text` and joins the lines with '|' for compact assertions. */
+static void wrap_to_string(const char *text, int cols, char *out, int out_size) {
+    int offset = 0;
+    char line[64];
+
+    out[0] = '\0';
+    while (rg_ui_text_next_line(text, &offset, cols, line, (int)sizeof(line)) > 0) {
+        size_t used = strlen(out);
+        if (used >= (size_t)out_size) {
+            break;
+        }
+        snprintf(out + used, (size_t)out_size - used, "%s%s", used > 0 ? "|" : "", line);
+    }
+}
 
 static void int_formats_whole_numbers(void) {
     char buf[32];
@@ -100,9 +117,62 @@ static void short_buffers_truncate_safely(void) {
     RG_CHECK_EQ_INT(rg_ui_text_ratio(buf, 0, rg_fx_from_int(1), rg_fx_from_int(2)), 0);
 
     /* A too-small ratio buffer still reports the required length. */
-    RG_CHECK_EQ_INT(
-        rg_ui_text_ratio(buf, (int)sizeof(buf), rg_fx_from_int(12), rg_fx_from_int(20)), 5);
+    RG_CHECK_EQ_INT(rg_ui_text_ratio(buf, (int)sizeof(buf), rg_fx_from_int(12), rg_fx_from_int(20)),
+                    5);
     RG_CHECK_STR_EQ(buf, "12");
+}
+
+static void wrap_breaks_on_spaces(void) {
+    char buf[128];
+
+    wrap_to_string("hello world", 5, buf, (int)sizeof(buf));
+    RG_CHECK_STR_EQ(buf, "hello|world");
+
+    wrap_to_string("hello  world", 5, buf, (int)sizeof(buf));
+    RG_CHECK_STR_EQ(buf, "hello|world");
+
+    wrap_to_string("one two three", 20, buf, (int)sizeof(buf));
+    RG_CHECK_STR_EQ(buf, "one two three");
+}
+
+static void wrap_hard_breaks_long_words(void) {
+    char buf[128];
+
+    wrap_to_string("abcdefghij", 4, buf, (int)sizeof(buf));
+    RG_CHECK_STR_EQ(buf, "abcd|efgh|ij");
+
+    wrap_to_string("ab cdefgh", 4, buf, (int)sizeof(buf));
+    RG_CHECK_STR_EQ(buf, "ab|cdef|gh");
+}
+
+static void wrap_handles_newlines_and_edges(void) {
+    char buf[128];
+    int offset = 0;
+
+    wrap_to_string("line one\nline two", 20, buf, (int)sizeof(buf));
+    RG_CHECK_STR_EQ(buf, "line one|line two");
+
+    wrap_to_string("  leading", 20, buf, (int)sizeof(buf));
+    RG_CHECK_STR_EQ(buf, "leading");
+
+    wrap_to_string("hello   ", 10, buf, (int)sizeof(buf));
+    RG_CHECK_STR_EQ(buf, "hello");
+
+    wrap_to_string("", 5, buf, (int)sizeof(buf));
+    RG_CHECK_STR_EQ(buf, "");
+
+    /* Once exhausted, the offset sits at the end of the string. */
+    offset = 0;
+    rg_ui_text_next_line("hi", &offset, 10, buf, (int)sizeof(buf));
+    RG_CHECK_STR_EQ(buf, "hi");
+    RG_CHECK_EQ_INT(offset, 2);
+    RG_CHECK_EQ_INT(rg_ui_text_next_line("hi", &offset, 10, buf, (int)sizeof(buf)), 0);
+
+    /* A line buffer that is too small truncates but still consumes the line. */
+    offset = 0;
+    RG_CHECK_EQ_INT(rg_ui_text_next_line("hello", &offset, 5, buf, 3), 5);
+    RG_CHECK_STR_EQ(buf, "he");
+    RG_CHECK_EQ_INT(offset, 5);
 }
 
 int main(void) {
@@ -112,5 +182,8 @@ int main(void) {
     RG_RUN(fx_clamps_precision);
     RG_RUN(ratio_formats_current_over_max);
     RG_RUN(short_buffers_truncate_safely);
+    RG_RUN(wrap_breaks_on_spaces);
+    RG_RUN(wrap_hard_breaks_long_words);
+    RG_RUN(wrap_handles_newlines_and_edges);
     return rg_test_report();
 }
