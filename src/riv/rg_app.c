@@ -1,18 +1,16 @@
 #include "riv/rg_app.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 #include <riv.h>
 
+#include "core/rg_outcard.h"
 #include "ui/rg_ui_draw.h"
 
-/*
- * Phase 4 placeholder seed. Phase 5 derives the run seed from the input card so
- * a replay is reproducible; until then a fixed constant keeps runs deterministic
- * within a session.
- */
-#define RG_UI_APP_SEED UINT64_C(0x524156454E465245)
+/* The build phase this cartridge reports in its output card (see ADR-0004). */
+#define RG_UI_APP_BUILD_PHASE 5
 
 static void rg_ui_app_enter_menu(rg_ui_app_t *app, uint64_t frame) {
     app->screen = RG_UI_SCREEN_MENU;
@@ -120,14 +118,16 @@ static void rg_ui_app_start_run(rg_ui_app_t *app, const char *race_id) {
     memcpy(app->race_id, race_id, len);
     app->race_id[len] = '\0';
 
-    rg_game_run_start_novice(&app->run, app->database, RG_UI_APP_SEED, app->race_id);
+    rg_game_run_start_novice(&app->run, app->database, app->seed, app->race_id);
     app->run_active = true;
     rg_ui_app_enter_shop(app);
 }
 
-void rg_ui_app_init(rg_ui_app_t *app, const rg_database_t *database, uint64_t frame) {
+void rg_ui_app_init(rg_ui_app_t *app, const rg_database_t *database, uint64_t frame,
+                    uint64_t seed) {
     memset(app, 0, sizeof(*app));
     app->database = database;
+    app->seed = seed;
     rg_ui_app_enter_menu(app, frame);
 }
 
@@ -272,4 +272,85 @@ void rg_ui_app_draw(const rg_ui_app_t *app, uint64_t frame) {
     default:
         break;
     }
+}
+
+/* Textual storage for the id strings handed to the outcard builder. The card
+ * only ever echoes ids, so a fixed budget keeps this off the heap. */
+#define RG_UI_APP_ID_TEXT_MAX 16
+
+typedef struct {
+    rg_outcard_run_t run;
+    rg_outcard_build_t build;
+    char skill_text[RG_OUTCARD_BUILD_MAX][RG_UI_APP_ID_TEXT_MAX];
+    char equipment_text[RG_OUTCARD_BUILD_MAX][RG_UI_APP_ID_TEXT_MAX];
+} rg_ui_app_outcard_t;
+
+static void rg_ui_app_id_text(char *text, size_t size, int id) {
+    (void)snprintf(text, size, "%d", id);
+}
+
+/*
+ * Armour is procedurally generated and has no stable id of its own, so the card
+ * echoes the slot name and the variant index ("Weapon:3"). That pair is
+ * deterministic and enough to reconstruct the piece from the generator.
+ */
+static void rg_ui_app_equipment_id_text(char *text, size_t size, const rg_armor_t *item) {
+    (void)snprintf(text, size, "%s:%d", rg_armor_slot_name(item->slot), item->art_index);
+}
+
+static rg_outcard_result_t rg_ui_app_outcard_result(const rg_game_run_t *run) {
+    if (rg_game_run_is_completed(run)) {
+        return RG_OUTCARD_RESULT_VICTORY;
+    }
+    if (rg_game_run_is_over(run)) {
+        return RG_OUTCARD_RESULT_DEFEAT;
+    }
+    return RG_OUTCARD_RESULT_ONGOING;
+}
+
+size_t rg_ui_app_format_outcard(const rg_ui_app_t *app, uint64_t frame, char *buf,
+                                size_t buf_size) {
+    rg_ui_app_outcard_t card;
+    int i;
+
+    memset(&card, 0, sizeof(card));
+    if (app == NULL) {
+        return rg_outcard_write(buf, buf_size, RG_UI_APP_BUILD_PHASE, frame, 0, NULL, NULL);
+    }
+
+    card.run.run_active = app->run_active;
+    if (app->run_active) {
+        const rg_game_run_t *run = &app->run;
+
+        card.run.seed = app->seed;
+        /* A Novice has no class yet; the card then reports a JSON null. */
+        card.run.class_name =
+            run->player.active_class_count > 0 ? run->player.character_class_name : NULL;
+        card.run.race_id = run->player.race_id;
+        card.run.final_round = run->current_round;
+        card.run.result = rg_ui_app_outcard_result(run);
+
+        for (i = 0; i < RG_PLAYER_BUILD_SLOTS && i < RG_OUTCARD_BUILD_MAX; i++) {
+            const rg_skill_def_t *skill = run->player.build[i];
+
+            if (skill != NULL) {
+                rg_ui_app_id_text(card.skill_text[i], RG_UI_APP_ID_TEXT_MAX, skill->id);
+                card.build.skill_ids[i] = card.skill_text[i];
+                card.build.skill_count = i + 1;
+            }
+        }
+        for (i = 0; i < RG_PLAYER_EQUIPMENT_SLOTS && i < RG_OUTCARD_BUILD_MAX; i++) {
+            const rg_armor_opt_t *item = &run->player.equipment[i];
+
+            if (item->present) {
+                rg_ui_app_equipment_id_text(card.equipment_text[i], RG_UI_APP_ID_TEXT_MAX,
+                                            &item->item);
+                card.build.equipment_ids[i] = card.equipment_text[i];
+                card.build.equipment_count = i + 1;
+            }
+        }
+    }
+
+    return rg_outcard_write(buf, buf_size, RG_UI_APP_BUILD_PHASE, frame, (int)app->screen,
+                            &card.run, app->run_active ? &card.build : NULL);
 }

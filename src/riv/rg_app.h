@@ -1,6 +1,7 @@
 #ifndef RG_APP_H
 #define RG_APP_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "core/rg_database.h"
@@ -38,10 +39,16 @@ typedef struct {
     rg_battle_t battle;
     bool run_active;
     char race_id[RG_PLAYER_RACE_ID_MAX];
+
+    /* External run seed, read from the RIV input card at startup. It is the
+     * only part of a run that cannot be re-derived from the replay itself, so
+     * it must be an explicit input (see ADR-0004 and `rg_run_seed`). */
+    uint64_t seed;
 } rg_ui_app_t;
 
-/* Starts on the title screen. `frame` seeds the menu's deterministic blink. */
-void rg_ui_app_init(rg_ui_app_t *app, const rg_database_t *database, uint64_t frame);
+/* Starts on the title screen. `frame` seeds the menu's deterministic blink;
+ * `seed` becomes the run seed once a run starts. */
+void rg_ui_app_init(rg_ui_app_t *app, const rg_database_t *database, uint64_t frame, uint64_t seed);
 
 /* Decodes the current frame's keyboard state into an abstract action. */
 rg_ui_action_t rg_ui_app_decode_action(void);
@@ -50,5 +57,12 @@ rg_ui_action_t rg_ui_app_decode_action(void);
 void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame);
 
 void rg_ui_app_draw(const rg_ui_app_t *app, uint64_t frame);
+
+/*
+ * Formats the ADR-0004 output card describing `app`'s current state into `buf`
+ * (NUL-terminated, `buf_size` bytes), returning the bytes written. The platform
+ * layer hands the result to `riv->outcard`.
+ */
+size_t rg_ui_app_format_outcard(const rg_ui_app_t *app, uint64_t frame, char *buf, size_t buf_size);
 
 #endif /* RG_APP_H */

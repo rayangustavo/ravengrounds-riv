@@ -9,7 +9,7 @@
 #include <riv.h>
 
 #include "core/rg_database.h"
-#include "core/rg_version.h"
+#include "core/rg_run_seed.h"
 #include "riv/rg_app.h"
 #include "ui/rg_ui.h"
 
@@ -21,21 +21,15 @@ static const char *RG_DATA_SKILLS = "assets/data/skills.csv";
 
 static rg_database_t s_database;
 
-/*
- * Writes the canonical run result. See ADR-0004 for the schema contract. The
- * run/build sections arrive in Phase 5; for now the card records the build
- * phase and the active screen so a replay can be identified.
- */
+/* Writes the canonical run result. See ADR-0004 for the schema contract. */
 static void rg_write_outcard(const rg_ui_app_t *app) {
     riv->outcard_len =
-        riv_snprintf((char *)riv->outcard, RIV_SIZE_OUTCARD,
-                     "JSON{\"game\":\"%s\",\"version\":\"%s\",\"phase\":4,\"frames\":%d,"
-                     "\"screen\":%d}",
-                     RG_GAME_NAME, rg_version_string(), (int)riv->frame, (int)app->screen);
+        (uint32_t)rg_ui_app_format_outcard(app, riv->frame, (char *)riv->outcard, RIV_SIZE_OUTCARD);
 }
 
 int main(void) {
     rg_ui_app_t app;
+    uint64_t seed;
 
     riv->width = RG_UI_SCREEN_WIDTH;
     riv->height = RG_UI_SCREEN_HEIGHT;
@@ -45,7 +39,12 @@ int main(void) {
      * and start-run is the first consumer. */
     (void)rg_database_load_from_files(&s_database, RG_DATA_CONFIG, RG_DATA_CLASSES, RG_DATA_SKILLS);
 
-    rg_ui_app_init(&app, &s_database, riv->frame);
+    /* The run seed is the one input a replay cannot re-derive, so it arrives
+     * from outside through the input card (see `rg_run_seed` for the accepted
+     * forms). With no card it falls back to a fixed, reproducible default. */
+    seed = rg_run_seed_parse((const char *)riv->incard, (size_t)riv->incard_len);
+
+    rg_ui_app_init(&app, &s_database, riv->frame, seed);
 
     do {
         rg_ui_action_t action = rg_ui_app_decode_action();
