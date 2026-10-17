@@ -9,7 +9,9 @@ INCLUDES = -I.. -I../src
 # Pure UI modules (no <riv.h>); the libriv renderer is cartridge-only and is
 # deliberately excluded so the tests stay host-buildable.
 UI_PURE_SRC = \
+	../src/ui/rg_ui_menu.c \
 	../src/ui/rg_ui_nav.c \
+	../src/ui/rg_ui_race_select.c \
 	../src/ui/rg_ui_text.c
 
 PURE_SRC = $(wildcard ../src/core/*.c) $(wildcard ../src/gameplay/*.c) $(UI_PURE_SRC)
