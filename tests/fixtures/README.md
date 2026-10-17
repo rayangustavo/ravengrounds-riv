@@ -31,6 +31,7 @@ Godot's banner.
 | ---- | ------- | -------- |
 | `rng_stream.csv` | `rng` | `randi()` / `randi_range()` streams per seed — anchors the PCG parity of `rg_rng`. |
 | `armor_rolls.csv` | `armor` | `ArmorGenerator.roll` outputs per seed/level/slot — anchors `rg_armor_gen`. |
+| `armor_choices.csv` | `armor_choices` | `ArmorGenerator.roll_choices` groups per seed/level/count — anchors `rg_armor_gen_roll_choices`. |
 | `player_create.csv` | `player` | `PlayerCharacter` creation, Novice creation and class application — anchors `rg_player`. |
 | `enemy_create.csv` | `enemy` | `Enemy.create` sprites, scaled stats and builds — anchors `rg_enemy`. |
 | `battle_transcript.csv` | `battle` | Turn-by-turn `BattleSimulation` results (outcome, damage, HP/MP, status stacks, damage events) — anchors `rg_battle`. |

@@ -15,4 +15,10 @@
  * the original exactly. */
 void rg_armor_gen_roll(rg_rng_t *rng, int level, rg_armor_slot_t slot, rg_armor_t *out);
 
+/* Rolls `count` reward pieces at `level`, each into a randomly chosen slot,
+ * writing them to `out`. Draws a slot then rolls for every choice, mirroring
+ * `roll_choices`. Writes at most `max_items` and returns how many were written
+ * (0 when `out` is NULL or `max_items` <= 0). */
+int rg_armor_gen_roll_choices(rg_rng_t *rng, int level, int count, rg_armor_t *out, int max_items);
+
 #endif /* RG_ARMOR_GEN_H */
