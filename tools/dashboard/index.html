@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAVENGROUNDS — Balance Dashboard</title>
+<style>
+  :root{
+    --bg:#0c0a0f; --panel:#141019; --panel2:#1b1622; --line:#2a2333;
+    --ink:#f4ecd8; --muted:#8a8594; --gold:#e0b329; --gold-dim:#8a6f1c;
+    --phys:#ef6e10; --magic:#bf55ec; --ok:#2ed573; --bad:#ff4757; --warn:#e67e22;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+         padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+  h1{margin:0;font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:600}
+  h1 small{color:var(--muted);letter-spacing:.04em;text-transform:none;font-weight:400;margin-left:10px}
+  .chips{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+  .chip{font:11px/1 var(--mono);padding:5px 9px;border-radius:999px;border:1px solid var(--line);
+        color:var(--muted);background:var(--panel2)}
+  .chip.good{color:var(--ok);border-color:#1d5c39}
+  .chip.bad{color:var(--bad);border-color:#5c1d24}
+  .chip.warn{color:var(--warn);border-color:#5c421d}
+
+  main{display:grid;grid-template-columns:1fr 340px;gap:0;min-height:calc(100vh - 61px)}
+  .left{padding:18px 20px;overflow:auto}
+  .right{border-left:1px solid var(--line);background:var(--panel);padding:18px;overflow:auto}
+
+  nav.tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+  nav.tabs button{background:none;border:none;border-bottom:2px solid transparent;
+    color:var(--muted);padding:8px 14px;cursor:pointer;font:13px inherit;border-radius:4px 4px 0 0}
+  nav.tabs button:hover{color:var(--ink)}
+  nav.tabs button.on{color:var(--gold);border-bottom-color:var(--gold)}
+  nav.tabs button .dot{display:inline-block;width:6px;height:6px;border-radius:50%;
+    background:var(--gold);margin-left:7px;vertical-align:middle;opacity:0}
+  nav.tabs button.dirty .dot{opacity:1}
+
+  table{border-collapse:collapse;width:100%;font:13px var(--mono)}
+  th{text-align:left;color:var(--muted);font-weight:500;font-size:11px;letter-spacing:.06em;
+     text-transform:uppercase;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:3px 4px;border-bottom:1px solid #1a1622}
+  tr:hover td{background:#171320}
+  input{width:100%;background:#0f0c14;border:1px solid transparent;color:var(--ink);
+    padding:5px 7px;border-radius:4px;font:13px var(--mono)}
+  input:hover{border-color:var(--line)}
+  input:focus{outline:none;border-color:var(--gold-dim);background:#120f18}
+  input.num{text-align:right}
+  input.changed{background:#221a10;border-color:var(--gold-dim);color:var(--gold)}
+  input.bad{border-color:var(--bad);background:#1f1113}
+  td.key{color:var(--muted);white-space:nowrap}
+  .name{color:var(--ink)}
+  .idc{color:var(--muted);width:46px}
+
+  .hint{color:var(--muted);font-size:12px;margin:0 0 14px}
+  .hint code{background:var(--panel2);padding:1px 5px;border-radius:3px;font-size:11px}
+
+  .card{border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px;background:var(--panel2)}
+  .card h2{margin:0 0 10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .row label{flex:0 0 62px;color:var(--muted);font-size:12px}
+  .row input{flex:1}
+  button.act{flex:1;background:#241d2e;border:1px solid var(--line);color:var(--ink);
+    padding:9px 12px;border-radius:6px;cursor:pointer;font:13px inherit;transition:.12s}
+  button.act:hover:not(:disabled){border-color:var(--gold-dim);color:var(--gold)}
+  button.act:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:linear-gradient(#3a2f14,#2a2110);border-color:var(--gold-dim);color:var(--gold)}
+  button.danger:hover{border-color:#5c1d24;color:var(--bad)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+  pre{margin:0;font:11px/1.45 var(--mono);white-space:pre-wrap;word-break:break-all;
+      background:#0a0810;border:1px solid var(--line);border-radius:6px;padding:10px;
+      max-height:280px;overflow:auto;color:var(--muted)}
+  .verdict{padding:9px 11px;border-radius:6px;font:12px var(--mono);margin-bottom:10px;display:none}
+  .verdict.show{display:block}
+  .verdict.ok{background:#0f2318;color:var(--ok);border:1px solid #1d5c39}
+  .verdict.err{background:#251214;color:var(--bad);border:1px solid #5c1d24}
+  .kv{display:flex;justify-content:space-between;font:11px var(--mono);padding:3px 0;color:var(--muted)}
+  .kv b{color:var(--ink);font-weight:500}
+  .kv b.hl{color:var(--gold)}
+  .spin{display:inline-block;width:11px;height:11px;border:2px solid #444;border-top-color:var(--gold);
+        border-radius:50%;animation:sp .7s linear infinite;vertical-align:-1px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel2);
+    border:1px solid var(--line);color:var(--ink);padding:10px 16px;border-radius:8px;font-size:13px;
+    opacity:0;pointer-events:none;transition:.2s;z-index:9}
+  .toast.show{opacity:1}
+  .toast.bad{border-color:#5c1d24;color:var(--bad)}
+  .parseonly{margin-top:16px}
+  summary{cursor:pointer;color:var(--muted);font-size:12px;padding:6px 0;user-select:none}
+  summary:hover{color:var(--ink)}
+  .tag{font:10px var(--mono);padding:2px 6px;border-radius:3px;background:#241d2e;color:var(--muted)}
+  .tag.phys{color:var(--phys)} .tag.mag{color:var(--magic)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Ravengrounds<small>balance dashboard</small></h1>
+  <div class="chips">
+    <span class="chip" id="c-sdk">sdk…</span>
+    <span class="chip" id="c-cart">cart…</span>
+    <span class="chip" id="c-parse">parse…</span>
+  </div>
+</header>
+
+<main>
+  <section class="left">
+    <p class="hint">
+      Edits are written to the balance CSVs in <code>assets/data</code> and packed into the
+      <code>.sqfs</code> on build. Balance is an <em>input</em> to the run, never injected while the
+      game runs — so determinism and on-chain verification are untouched.
+    </p>
+
+    <nav class="tabs" id="tabs">
+      <button data-f="game_config.csv" class="on">Config<span class="dot"></span></button>
+      <button data-f="classes.csv">Classes<span class="dot"></span></button>
+      <button data-f="skills.csv">Skills<span class="dot"></span></button>
+    </nav>
+
+    <div id="table-host"></div>
+
+    <details class="parseonly">
+      <summary>What the game actually sees (parsed by <code>src/core</code>, not by this page)</summary>
+      <pre id="parsed" style="max-height:420px"></pre>
+    </details>
+  </section>
+
+  <aside class="right">
+    <div class="card">
+      <h2>This file</h2>
+      <div class="verdict" id="verdict"></div>
+      <div class="grid2">
+        <button class="act primary" id="btn-save">Save</button>
+        <button class="act danger" id="btn-revert" disabled>Revert all</button>
+      </div>
+      <p class="hint" style="margin:10px 0 0">
+        Saving runs the cartridge's own parser first. A file the C parser rejects is never written.
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>Cartridge</h2>
+      <div class="kv"><span>built</span><b id="k-built">—</b></div>
+      <div class="kv"><span>size</span><b id="k-size">—</b></div>
+      <div class="grid2" style="margin-top:10px">
+        <button class="act" id="btn-build">Build</button>
+        <button class="act" id="btn-play">Play</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Simulate a run</h2>
+      <div class="row"><label>seed</label><input id="in-seed" type="number" value="1" step="1"></div>
+      <div class="row"><label>frames</label><input id="in-frames" type="number" value="600" step="60" min="1"></div>
+      <button class="act primary" id="btn-sim" style="width:100%">Run headless</button>
+      <p class="hint" style="margin:10px 0 0">
+        Fixes the seed, runs headless and prints the output card and machine hash. Tweak a number,
+        run again, compare — no need to play the same fight by hand.
+      </p>
+      <div class="kv" style="margin-top:10px"><span>outcard hash</span><b id="k-ohash" class="hl">—</b></div>
+      <div class="kv"><span>machine hash</span><b id="k-mhash">—</b></div>
+      <div class="kv"><span>time</span><b id="k-time">—</b></div>
+    </div>
+
+    <div class="card">
+      <h2>Output card</h2>
+      <pre id="outcard">—</pre>
+    </div>
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let STATE = null, FILE = 'game_config.csv', ROWS = [], COLS = [], HEADER = '';
+
+const NUMERIC = /^(HP|MP|physical|magic|armor|magic_resistance|critical_chance|speed|value|mp|amount)$/;
+const PURE_NUM = /^(id|initial_skill|art_x|art_y|art16_x|art16_y|desc_0|desc_1|desc_2|rank|level|damage_type|number_of_instances|class_id)$/;
+
+function toast(msg, bad){
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.className='toast', 2600);
+}
+
+async function api(path, body){
+  const res = await fetch(path, body ? {
+    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
+  } : {});
+  return res.json();
+}
+
+async function load(){
+  STATE = await api('/api/state');
+  if(!STATE.ok){ toast(STATE.errors.join('; '), true); return; }
+  renderChips();
+  renderTable();
+  $('#parsed').textContent = JSON.stringify(STATE.parsed, null, 2);
+  $('#k-built').textContent = STATE.cartridge.built_at || 'never';
+  $('#k-size').textContent = STATE.cartridge.exists ? (STATE.cartridge.bytes/1024).toFixed(1)+' KB' : '—';
+  $('#btn-revert').disabled = !STATE.backup;
+  document.querySelectorAll('#tabs button').forEach(b=>{
+    b.classList.toggle('dirty', !!STATE.files[b.dataset.f].dirty);
+  });
+}
+
+function renderChips(){
+  const s = STATE;
+  $('#c-sdk').textContent = s.sdk.rivemu ? (s.sdk.sdk_image ? 'sdk ready' : 'rivemu, no image') : 'no rivemu';
+  $('#c-sdk').className = 'chip ' + (s.sdk.rivemu && s.sdk.sdk_image ? 'good' : 'bad');
+  $('#c-cart').textContent = s.cartridge.stale ? 'stale — rebuild'
+    : (s.cartridge.exists ? 'built '+s.cartridge.built_at : 'not built');
+  $('#c-cart').className = 'chip ' + (s.cartridge.stale ? 'warn' : (s.cartridge.exists ? 'good' : ''));
+  const p = s.parsed;
+  $('#c-parse').textContent = p.ok ? `parse ok · ${p.classes.length} classes · ${p.skills.length} skills`
+                                   : `parse FAILED · ${p.error_count}`;
+  $('#c-parse').className = 'chip ' + (p.ok ? 'good' : 'bad');
+}
+
+function isNum(col){
+  if(PURE_NUM.test(col)) return 'int';
+  if(NUMERIC.test(col)) return 'float';
+  if(col === 'value') return 'float';
+  return null;
+}
+
+function renderTable(){
+  const f = STATE.files[FILE];
+  COLS = f.columns; ROWS = f.rows.map(r=>r.slice()); HEADER = f.header;
+  const host = $('#table-host');
+  if(!COLS.length){ host.innerHTML = '<p class="hint">No header line found in this file.</p>'; return; }
+
+  let html = '<table><thead><tr>';
+  COLS.forEach(c => html += `<th>${c}</th>`);
+  html += '</tr></thead><tbody>';
+  ROWS.forEach((row, ri) => {
+    html += '<tr>';
+    COLS.forEach((c, ci) => {
+      const v = row[ci] ?? '';
+      const kind = isNum(c);
+      const cls = (ci === 0 ? 'idc' : '') + (kind ? ' num' : '') + (c === 'name' || c === 'class_name' ? ' name' : '');
+      const type = kind ? 'type="number" step="any"' : '';
+      html += `<td class="${ci===0?'key':''}"><input class="${cls}" ${type} data-r="${ri}" data-c="${ci}" value="${esc(v)}"></td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  host.innerHTML = html;
+
+  host.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const r = +e.target.dataset.r, c = +e.target.dataset.c, v = e.target.value;
+      ROWS[r][c] = v;
+      const kind = isNum(COLS[c]);
+      const bad = (kind && v !== '' && isNaN(Number(v))) || /[,#\n"]/.test(v);
+      e.target.classList.toggle('bad', bad);
+      e.target.classList.toggle('changed', v !== (STATE.files[FILE].rows[r][c] ?? ''));
+    });
+  });
+  $('#verdict').className = 'verdict';
+}
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+async function save(){
+  const res = await api('/api/save', {file: FILE, header: HEADER, columns: COLS, rows: ROWS});
+  const v = $('#verdict');
+  if(!res.ok){
+    v.className = 'verdict err show';
+    v.textContent = res.errors.join('\n');
+    toast('Rejected by the C parser', true);
+    return;
+  }
+  v.className = 'verdict ok show';
+  v.textContent = 'saved · accepted by src/core';
+  toast(FILE + ' saved');
+  await load();
+}
+
+async function build(btn){
+  const old = btn.textContent;
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>building';
+  const res = await api('/api/build');
+  btn.disabled = false; btn.textContent = old;
+  if(!res.ok){ toast('build failed — see terminal', true); return; }
+  toast('built in ' + res.seconds + 's');
+  await load();
+}
+
+async function simulate(){
+  const btn = $('#btn-sim'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>running';
+  const seed = Number($('#in-seed').value) || 1;
+  const frames = Number($('#in-frames').value) || 600;
+  const res = await api('/api/simulate', {seed, frames});
+  btn.disabled = false; btn.textContent = 'Run headless';
+
+  $('#outcard').textContent = res.outcard || (res.stderr || 'no output');
+  $('#k-time').textContent = res.seconds != null ? res.seconds + 's' : '—';
+  const oh = (res.stdout||'').match(/Outcard sha256sum:\s*\n?\s*([0-9a-f]{64})/);
+  const mh = (res.stdout||'').match(/Cycles\s+\d+:\s*([0-9a-f]{64})/);
+  $('#k-ohash').textContent = oh ? oh[1].slice(0,16)+'…' : '—';
+  $('#k-mhash').textContent = mh ? mh[1].slice(0,16)+'…' : '—';
+  if(!res.ok) toast('simulation failed: ' + (res.stderr||'').slice(0,80), true);
+  else toast('simulated ' + frames + ' frames in ' + res.seconds + 's');
+}
+
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); FILE = b.dataset.f; renderTable();
+}));
+
+$('#btn-save').addEventListener('click', save);
+$('#btn-build').addEventListener('click', e => build(e.target));
+$('#btn-play').addEventListener('click', async () => {
+  const r = await api('/api/play');
+  r.ok ? toast('launched rivemu') : toast(r.errors.join('; '), true);
+});
+$('#btn-sim').addEventListener('click', simulate);
+$('#btn-revert').addEventListener('click', async () => {
+  if(!confirm('Discard every dashboard edit and restore the snapshot taken at startup?')) return;
+  STATE = await api('/api/revert');
+  renderChips(); renderTable(); load();
+  toast('reverted to snapshot');
+});
+
+load();
+</script>
+</body>
+</html>

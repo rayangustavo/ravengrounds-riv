@@ -33,7 +33,7 @@ RIV_INCLUDE ?= .riv/libriv
 ELF = $(NAME).elf
 CART = $(NAME).sqfs
 
-.PHONY: all build run record replay test format lint fetch-riv-header clean
+.PHONY: all build run record replay test format lint fetch-riv-header dashboard clean
 
 all: build
 
@@ -59,6 +59,12 @@ record: $(CART)
 
 replay: $(CART)
 	$(RIVEMU) -cartridge=$< -replay=$(NAME).rivlog
+
+# Local balance dashboard: edits the data CSVs, rebuilds and runs headless seed
+# simulations. Development tool only — it lives outside SRC_DIR/DATA_FILES, so
+# it can never be packed into the cartridge.
+dashboard:
+	python3 tools/dashboard/server.py
 
 # Pure layers are tested natively on the host (no RIV toolchain required).
 test:

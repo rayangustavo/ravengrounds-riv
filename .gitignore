@@ -16,10 +16,19 @@ tests/test_*
 # Fetched libriv header (make lint)
 /.riv/
 
+# Balance dashboard (tools/dashboard): its host-side parser binary and the
+# pre-dashboard snapshot used by "revert"
+/tools/dashboard/db_dump
+/tools/dashboard/.backup/
+
 # Editor / IDE
 .vscode/
 .idea/
 *.swp
+
+# Python bytecode (tools/dashboard)
+__pycache__/
+*.pyc
 
 # OS
 .DS_Store
