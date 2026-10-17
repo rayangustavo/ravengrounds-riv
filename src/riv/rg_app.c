@@ -41,9 +41,29 @@ static void rg_ui_app_enter_shop(rg_ui_app_t *app) {
     rg_ui_app_shop_check_merge(app);
 }
 
-static void rg_ui_app_start_battle(rg_ui_app_t *app) {
+static void rg_ui_app_enter_battle(rg_ui_app_t *app) {
     rg_game_run_prepare_battle(&app->run, &app->battle);
+    rg_ui_battle_init(&app->battle_view);
     app->screen = RG_UI_SCREEN_BATTLE;
+}
+
+static void rg_ui_app_leave_battle(rg_ui_app_t *app) {
+    if (rg_battle_is_over(&app->battle)) {
+        if (app->battle.outcome == RG_BATTLE_PLAYER_WON) {
+            rg_game_run_on_battle_won(&app->run);
+        } else {
+            rg_game_run_on_battle_lost(&app->run);
+        }
+    }
+    if (rg_game_run_is_over(&app->run) || rg_game_run_is_completed(&app->run)) {
+        app->screen = RG_UI_SCREEN_GAME_OVER;
+        return;
+    }
+    if (rg_game_run_should_draft_class(&app->run)) {
+        app->screen = RG_UI_SCREEN_CLASS_DRAFT;
+        return;
+    }
+    rg_ui_app_enter_shop(app);
 }
 
 /* Applies a shop command to the gameplay layer. The kernel is pure, so every
@@ -73,7 +93,7 @@ static void rg_ui_app_apply_shop_command(rg_ui_app_t *app, const rg_ui_shop_comm
         rg_ui_app_shop_check_merge(app);
         break;
     case RG_UI_SHOP_COMMAND_FIGHT:
-        rg_ui_app_start_battle(app);
+        rg_ui_app_enter_battle(app);
         break;
     case RG_UI_SHOP_COMMAND_NONE:
     default:
@@ -181,6 +201,24 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
         }
         break;
     }
+    case RG_UI_SCREEN_BATTLE: {
+        bool over = rg_battle_is_over(&app->battle);
+        rg_ui_battle_command_t command = rg_ui_battle_handle(&app->battle_view, action, over);
+
+        if (command.kind == RG_UI_BATTLE_COMMAND_EXECUTE_TURN) {
+            rg_turn_result_t result;
+            int i;
+
+            rg_battle_execute_turn(&app->battle, &result);
+            for (i = 0; i < result.skill_cast_count; i++) {
+                rg_game_run_record_skill_cast(&app->run, result.skill_casts[i]);
+            }
+            rg_ui_battle_record(&app->battle_view, &result, rg_battle_is_over(&app->battle));
+        } else if (command.kind == RG_UI_BATTLE_COMMAND_CONTINUE) {
+            rg_ui_app_leave_battle(app);
+        }
+        break;
+    }
     default:
         break;
     }
@@ -201,7 +239,7 @@ void rg_ui_app_draw(const rg_ui_app_t *app, uint64_t frame) {
         rg_ui_draw_placeholder("CLASS DRAFT");
         break;
     case RG_UI_SCREEN_BATTLE:
-        rg_ui_draw_placeholder("BATTLE");
+        rg_ui_draw_battle(&app->battle_view, &app->run, &app->battle);
         break;
     case RG_UI_SCREEN_GAME_OVER:
         rg_ui_draw_placeholder("GAME OVER");

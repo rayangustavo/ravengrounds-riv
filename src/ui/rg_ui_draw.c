@@ -328,6 +328,147 @@ void rg_ui_draw_shop(const rg_ui_shop_t *state, const rg_game_run_t *run) {
     }
 }
 
+#define RG_UI_BATTLE_COL_W 112
+#define RG_UI_BATTLE_ROW_H 11
+
+/* A filled gauge with its label drawn on top. */
+static void rg_ui_draw_battle_bar(int x, int y, int w, int h, rg_fx_t current, rg_fx_t maximum,
+                                  rg_ui_color_t fill, const char *label) {
+    int filled = 0;
+
+    riv_draw_rect_fill(x, y, w, h, rg_ui_color(RG_UI_COLOR_PANEL));
+    if (maximum > 0) {
+        filled = (int)((int64_t)w * current / maximum);
+        if (filled < 0) {
+            filled = 0;
+        } else if (filled > w) {
+            filled = w;
+        }
+    }
+    if (filled > 0) {
+        riv_draw_rect_fill(x, y, filled, h, rg_ui_color(fill));
+    }
+    riv_draw_rect_line(x, y, w, h, rg_ui_color(RG_UI_COLOR_BORDER));
+    riv_draw_text(label, RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, x + 3, y + 2, 1,
+                  rg_ui_color(RG_UI_COLOR_TEXT));
+}
+
+/* One rotation slot: index, skill name and, when it acts next, a highlight. */
+static void rg_ui_draw_battle_slot(int x, int y, int w, int index, const rg_skill_def_t *skill,
+                                   bool is_next) {
+    char label[RG_SKILL_NAME_MAX];
+
+    riv_draw_rect_fill(x, y, w, RG_UI_BATTLE_ROW_H, rg_ui_color(RG_UI_COLOR_PANEL));
+    riv_draw_rect_line(x, y, w, RG_UI_BATTLE_ROW_H,
+                       rg_ui_color(is_next ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_BORDER));
+
+    riv_draw_text(riv_tprintf("%d", index + 1), RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, x + 3, y + 3,
+                  1, rg_ui_color(is_next ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_TEXT_DIM));
+    if (skill == NULL) {
+        riv_draw_text("- empty -", RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, x + 12, y + 3, 1,
+                      rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+        return;
+    }
+
+    rg_ui_copy_trunc(label, (int)sizeof(label), skill->display_name, (w - 16) / 4);
+    riv_draw_text(label, RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, x + 12, y + 3, 1,
+                  rg_ui_color(is_next ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_TEXT));
+}
+
+/* Draws a combatant's column: identity, HP/MP and the full rotation. */
+static void rg_ui_draw_battle_side(int x, int y, bool right, const char *name, int level,
+                                   const rg_stats_t *stats, const rg_skill_def_t *const *build,
+                                   int unlocked, int next_index, rg_ui_color_t accent) {
+    char buf[48];
+    int i;
+
+    riv_draw_text(name, RIV_SPRITESHEET_FONT_5X7, right ? RIV_TOPRIGHT : RIV_TOPLEFT,
+                  right ? x + RG_UI_BATTLE_COL_W : x, y, 1, rg_ui_color(accent));
+    riv_draw_text(riv_tprintf("LV %d", level), RIV_SPRITESHEET_FONT_3X5,
+                  right ? RIV_TOPRIGHT : RIV_TOPLEFT, right ? x + RG_UI_BATTLE_COL_W : x, y + 10, 1,
+                  rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+
+    rg_ui_text_ratio(buf, (int)sizeof(buf), stats->hp, stats->total_hp);
+    rg_ui_draw_battle_bar(x, y + 18, RG_UI_BATTLE_COL_W, 9, stats->hp, stats->total_hp,
+                          RG_UI_COLOR_HP, riv_tprintf("HP %s", buf));
+    rg_ui_text_ratio(buf, (int)sizeof(buf), stats->mp, stats->total_mp);
+    rg_ui_draw_battle_bar(x, y + 29, RG_UI_BATTLE_COL_W, 9, stats->mp, stats->total_mp,
+                          RG_UI_COLOR_MP, riv_tprintf("MP %s", buf));
+
+    riv_draw_text("ROTATION", RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, x, y + 42, 1,
+                  rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    for (i = 0; i < RG_PLAYER_BUILD_SLOTS; i++) {
+        const rg_skill_def_t *skill = (i < unlocked) ? build[i] : NULL;
+
+        rg_ui_draw_battle_slot(x, y + 50 + i * (RG_UI_BATTLE_ROW_H + 1), RG_UI_BATTLE_COL_W, i,
+                               skill, i < unlocked && i == next_index);
+    }
+}
+
+void rg_ui_draw_battle(const rg_ui_battle_t *state, const rg_game_run_t *run,
+                       const rg_battle_t *battle) {
+    char buf[64];
+    int p_next = 0;
+    int e_next = 0;
+    int p_total = 0;
+    int e_total = 0;
+    bool over = state->overlay_open || (battle != NULL && rg_battle_is_over(battle));
+
+    rg_ui_draw_clear();
+
+    if (battle != NULL) {
+        p_total = rg_battle_player_rotation_size(battle);
+        e_total = rg_battle_enemy_rotation_size(battle);
+        p_next = rg_battle_player_next_slot_index(battle);
+        e_next = rg_battle_enemy_next_slot_index(battle);
+    }
+
+    rg_ui_draw_battle_side(4, 4, false, run->player.character_class_name, run->player.level,
+                           &run->player.stats, run->player.build, p_total, p_next,
+                           RG_UI_COLOR_GOLD);
+    rg_ui_draw_battle_side(124, 4, true, "ENEMY", run->enemy.level, &run->enemy.stats,
+                           run->enemy.build, e_total, e_next, RG_UI_COLOR_DANGER);
+
+    /* Vertical divider. */
+    riv_draw_rect_fill(119, 2, 1, RG_UI_SCREEN_HEIGHT - 20, rg_ui_color(RG_UI_COLOR_BORDER));
+
+    /* Combat read-out from the last resolved turn. */
+    if (state->has_result) {
+        rg_ui_text_fx(buf, (int)sizeof(buf), state->last_result.player_damage, 0);
+        riv_draw_text(riv_tprintf("YOU DEAL %s", buf), RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, 4,
+                      RG_UI_SCREEN_HEIGHT - 14, 1, rg_ui_color(RG_UI_COLOR_HP));
+        rg_ui_text_fx(buf, (int)sizeof(buf), state->last_result.enemy_damage, 0);
+        riv_draw_text(riv_tprintf("YOU TAKE %s", buf), RIV_SPRITESHEET_FONT_3X5, RIV_TOPRIGHT,
+                      RG_UI_SCREEN_WIDTH - 4, RG_UI_SCREEN_HEIGHT - 14, 1,
+                      rg_ui_color(RG_UI_COLOR_DANGER));
+    }
+
+    if (over) {
+        const char *title =
+            (battle != NULL && battle->outcome == RG_BATTLE_PLAYER_WON) ? "VICTORY" : "DEFEAT";
+        rg_ui_color_t title_color = (battle != NULL && battle->outcome == RG_BATTLE_PLAYER_WON)
+                                        ? RG_UI_COLOR_HP
+                                        : RG_UI_COLOR_DANGER;
+        int py = RG_UI_SCREEN_HEIGHT / 2 - 26;
+
+        riv_draw_rect_fill(40, py, 160, 52, rg_ui_color(RG_UI_COLOR_PANEL));
+        riv_draw_rect_line(40, py, 160, 52, rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+        riv_draw_text(title, RIV_SPRITESHEET_FONT_5X7, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2, py + 10,
+                      2, rg_ui_color(title_color));
+        riv_draw_text(
+            riv_tprintf("WINS %d/%d   LIVES %d", run->rounds_won, run->target_wins, run->lives),
+            RIV_SPRITESHEET_FONT_3X5, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2, py + 30, 1,
+            rg_ui_color(RG_UI_COLOR_TEXT));
+        riv_draw_text("ENTER: CONTINUE", RIV_SPRITESHEET_FONT_3X5, RIV_CENTER,
+                      RG_UI_SCREEN_WIDTH / 2, py + 40, 1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    } else {
+        riv_draw_text(
+            riv_tprintf("TURN %d   ENTER: NEXT TURN", battle != NULL ? battle->turn_number + 1 : 1),
+            RIV_SPRITESHEET_FONT_3X5, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2, RG_UI_SCREEN_HEIGHT - 6,
+            1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    }
+}
+
 void rg_ui_draw_placeholder(const char *title) {
     rg_ui_draw_clear();
 

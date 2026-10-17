@@ -7,6 +7,7 @@
 #include "gameplay/rg_battle.h"
 #include "gameplay/rg_game_run.h"
 #include "ui/rg_ui.h"
+#include "ui/rg_ui_battle.h"
 #include "ui/rg_ui_menu.h"
 #include "ui/rg_ui_race_select.h"
 #include "ui/rg_ui_shop.h"
@@ -29,6 +30,7 @@ typedef struct {
     rg_ui_menu_t menu;
     rg_ui_race_select_t race_select;
     rg_ui_shop_t shop_view;
+    rg_ui_battle_t battle_view;
 
     rg_game_run_t run;
     rg_battle_t battle;

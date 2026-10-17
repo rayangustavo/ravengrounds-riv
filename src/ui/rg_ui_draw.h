@@ -3,7 +3,9 @@
 
 #include <stdint.h>
 
+#include "gameplay/rg_battle.h"
 #include "gameplay/rg_game_run.h"
+#include "ui/rg_ui_battle.h"
 #include "ui/rg_ui_menu.h"
 #include "ui/rg_ui_race_select.h"
 #include "ui/rg_ui_shop.h"
@@ -21,6 +23,8 @@ void rg_ui_draw_clear(void);
 void rg_ui_draw_menu(const rg_ui_menu_t *menu, uint64_t frame);
 void rg_ui_draw_race_select(const rg_ui_race_select_t *state);
 void rg_ui_draw_shop(const rg_ui_shop_t *state, const rg_game_run_t *run);
+void rg_ui_draw_battle(const rg_ui_battle_t *state, const rg_game_run_t *run,
+                       const rg_battle_t *battle);
 
 /* Temporary centred placeholder for screens not yet implemented. */
 void rg_ui_draw_placeholder(const char *title);
