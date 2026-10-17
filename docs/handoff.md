@@ -68,12 +68,12 @@ Antes de propor mudanças:
 2. Resuma em 5-8 linhas seu entendimento da arquitetura em camadas e das
    regras de determinismo. Se algo do contexto estiver inconsistente, aponte.
 
-Objetivo desta sessão: iniciar a FASE 2 — o núcleo de batalha src/gameplay:
-- Portar stats, damage, enemy, player_character e battle_simulation para C99 puro.
-- Aritmética de ponto fixo para resolução de dano e atributos de combate.
-- Toda aleatoriedade explicitamente derivada de PRNG semeado passado pelo chamador.
-- Testes de paridade áureos (golden parity fixtures) gerados a partir do
-  BattleSimulation headless do Godot.
+Objetivo desta sessão: iniciar a FASE 3 — a run completa em src/gameplay:
+- Portar skill_pool, skill_shop, os rolls de conjunto do armor_generator e game_run.
+- Draft, loja, equipamento e economia da run.
+- Semear o RNG da run a partir dos game parameters da RIV.
+- Manter os testes de paridade áureos (golden parity fixtures) gerados a partir
+  do Godot headless para cada peça nova.
 
 Restrições inegociáveis:
 - src/core e src/gameplay são C99 puro e NUNCA incluem <riv.h>.
