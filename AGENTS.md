@@ -144,10 +144,13 @@ and `make format` leaves no diff.
 
 ## 8. Roadmap / where we are
 
-Phase 0 (scaffolding) is done. **Phase 1 — the `src/core` data layer — is
-next**: a CSV parser for the three balance files, typed structs mirroring the
-Godot definitions, native unit tests, and a parity check that loaded values
-match the original exactly. See `docs/roadmap.md`; for the current state and a
+Phase 0 (scaffolding) and Phase 1 (the `src/core` data layer: a CSV parser for
+the three balance files, typed structs mirroring the Godot definitions, native
+unit tests and an exact parity check) are done. **Phase 2 — the `src/gameplay`
+battle core — is also done**: fixed-point math, the Godot-compatible seeded
+PRNG, armour/stats/status/damage, the player and enemy entities and the battle
+simulation, all matched 1:1 against golden fixtures from the headless Godot
+`BattleSimulation`. See `docs/roadmap.md`; for the current state and a
 ready-to-paste session kickoff prompt, see `docs/handoff.md`.
 
 Data shape notes (important for the parser):

@@ -13,6 +13,13 @@ stand, how to start, and a ready-to-paste kickoff prompt.
   CSV parser exist under `src/core/`. All 6 native test binaries pass with 330 checks
   and 0 failures, including `test_parity` which asserts 1:1 numeric and semantic
   equivalence with the original Godot balance data.
+- **Phase 2 (battle core) is complete.** `src/gameplay/` holds the fixed-point
+  math (`rg_fixed`), the Godot-compatible PCG32 PRNG (`rg_rng`), armour and the
+  procedural generator (`rg_armor`, `rg_armor_gen`), combat stats (`rg_stats`),
+  the status container (`rg_status`), damage (`rg_damage`), the player and enemy
+  entities (`rg_player`, `rg_enemy`) and the battle simulation (`rg_battle`).
+  Golden fixtures generated from the headless Godot `BattleSimulation` are
+  replayed by the native tests and match 1:1 (see `tests/fixtures/`).
 - The development environment is set up and documented in
   [`development-environment.md`](development-environment.md): work happens
   inside WSL2, with the Godot original on Windows.
@@ -24,12 +31,11 @@ Full plan: [`roadmap.md`](roadmap.md). Build-in-public history:
 [`devlog/`](devlog). Background and invariants: [`../AGENTS.md`](../AGENTS.md)
 and [`architecture.md`](architecture.md).
 
-## Next up: Phase 2 — the `src/gameplay` battle core + parity
+## Next up: Phase 3 — the full run (`src/gameplay`)
 
-- Port `stats`, `damage`, `enemy`, `player_character`, and `battle_simulation`.
-- Fixed-point math; explicit seeded PRNG; no `<riv.h>`.
-- **Golden parity fixtures** generated from the Godot headless `BattleSimulation`
-  and asserted against the C port.
+- Port `skill_pool`, `skill_shop`, `armor_generator` set rolls and `game_run`.
+- Draft, shop, equipment and economy.
+- Seed the run RNG from RIV game parameters.
 
 ## How to start
 
@@ -92,4 +98,5 @@ OK antes de escrever código.
 
 - Display stays at 240x136 with the default 32-colour palette for now, or moves
   to a custom dark-fantasy palette (ADR-0003 leaves this open).
-- Fixed-point format representation for damage calculations (e.g., Q16.16 or 1/100 integer scaling) to record as ADR-0005.
+- Fixed-point format for damage calculations: **decided** as Q16.16 in `int32`
+  (see [ADR-0005](decisions/0005-fixed-point-math.md)).

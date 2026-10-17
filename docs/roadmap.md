@@ -24,10 +24,13 @@ output card on replay.
 
 ## Phase 2 — Battle core (`src/gameplay`) + parity
 
-- Port `stats`, `damage`, `enemy`, `player_character`, `battle_simulation`.
-- Fixed-point maths; explicit seeded PRNG; no `riv.h`.
-- **Golden parity fixtures** generated from the Godot `BattleSimulation`
+- [x] Port `stats`, `damage`, `enemy`, `player_character`, `battle_simulation`.
+- [x] Fixed-point maths; explicit seeded PRNG; no `riv.h`.
+- [x] **Golden parity fixtures** generated from the Godot `BattleSimulation`
   (headless) and asserted against the C port.
+- [x] Pulled in their dependencies `armor`, `armor_generator` (armour rolls) and
+  `CombatStatus` (status effects), which the battle core needs but the original
+  roadmap listed for later phases.
 
 ## Phase 3 — Full run (`src/gameplay`)
 

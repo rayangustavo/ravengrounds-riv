@@ -7,7 +7,7 @@ Native tests replay them against the C port to prove 1:1 behaviour.
 ## Regenerating
 
 ```sh
-tests/fixtures/generate.sh [section ...]     # default: rng
+tests/fixtures/generate.sh [section ...]     # default: all sections
 ```
 
 Requirements:
@@ -30,6 +30,10 @@ Godot's banner.
 | File | Section | Contents |
 | ---- | ------- | -------- |
 | `rng_stream.csv` | `rng` | `randi()` / `randi_range()` streams per seed — anchors the PCG parity of `rg_rng`. |
+| `armor_rolls.csv` | `armor` | `ArmorGenerator.roll` outputs per seed/level/slot — anchors `rg_armor_gen`. |
+| `player_create.csv` | `player` | `PlayerCharacter` creation, Novice creation and class application — anchors `rg_player`. |
+| `enemy_create.csv` | `enemy` | `Enemy.create` sprites, scaled stats and builds — anchors `rg_enemy`. |
+| `battle_transcript.csv` | `battle` | Turn-by-turn `BattleSimulation` results (outcome, damage, HP/MP, status stacks, damage events) — anchors `rg_battle`. |
 
 Fixture rows are CSV, may start with `#` comments, and are read by tests with
 `tests/rg_fixture.h` (streaming, no row cap, unlike `rg_csv`).
