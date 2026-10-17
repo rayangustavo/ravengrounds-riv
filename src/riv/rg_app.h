@@ -4,10 +4,12 @@
 #include <stdint.h>
 
 #include "core/rg_database.h"
+#include "gameplay/rg_battle.h"
 #include "gameplay/rg_game_run.h"
 #include "ui/rg_ui.h"
 #include "ui/rg_ui_menu.h"
 #include "ui/rg_ui_race_select.h"
+#include "ui/rg_ui_shop.h"
 
 /*
  * The application controller: it owns the database, the run and the per-screen
@@ -26,8 +28,10 @@ typedef struct {
 
     rg_ui_menu_t menu;
     rg_ui_race_select_t race_select;
+    rg_ui_shop_t shop_view;
 
     rg_game_run_t run;
+    rg_battle_t battle;
     bool run_active;
     char race_id[RG_PLAYER_RACE_ID_MAX];
 } rg_ui_app_t;

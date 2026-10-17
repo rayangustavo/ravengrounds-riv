@@ -19,6 +19,68 @@ static void rg_ui_app_enter_menu(rg_ui_app_t *app, uint64_t frame) {
     rg_ui_menu_init(&app->menu, frame);
 }
 
+/* Runs the shop's automatic 3-into-1 merge. A merge immediately rolls the
+ * armour reward and opens its modal, matching the original's `_check_skill_merge`
+ * plus `_open_armor_modal` pair. */
+static void rg_ui_app_shop_check_merge(rg_ui_app_t *app) {
+    rg_skill_merge_result_t merge;
+
+    if (app->shop_view.armor_modal) {
+        return;
+    }
+    merge = rg_skill_shop_check_and_execute_merge(&app->run.shop);
+    if (merge.merged) {
+        rg_game_run_generate_armor_reward(&app->run);
+        rg_ui_shop_open_armor_modal(&app->shop_view);
+    }
+}
+
+static void rg_ui_app_enter_shop(rg_ui_app_t *app) {
+    app->screen = RG_UI_SCREEN_SHOP;
+    rg_ui_shop_init(&app->shop_view);
+    rg_ui_app_shop_check_merge(app);
+}
+
+static void rg_ui_app_start_battle(rg_ui_app_t *app) {
+    rg_game_run_prepare_battle(&app->run, &app->battle);
+    app->screen = RG_UI_SCREEN_BATTLE;
+}
+
+/* Applies a shop command to the gameplay layer. The kernel is pure, so every
+ * mutation the shop screen implies is funnelled through here. */
+static void rg_ui_app_apply_shop_command(rg_ui_app_t *app, const rg_ui_shop_command_t *command) {
+    rg_skill_shop_t *shop = &app->run.shop;
+
+    switch (command->kind) {
+    case RG_UI_SHOP_COMMAND_BUY:
+        (void)rg_skill_shop_buy(shop, command->src_row, command->dst_row);
+        break;
+    case RG_UI_SHOP_COMMAND_SELL:
+        (void)rg_skill_shop_sell(shop, command->src_row);
+        break;
+    case RG_UI_SHOP_COMMAND_SWAP_OFFERS:
+        rg_skill_shop_swap_offers(shop, command->src_row, command->dst_row);
+        break;
+    case RG_UI_SHOP_COMMAND_SWAP_BUILD:
+        rg_skill_shop_swap_build_slots(shop, command->src_row, command->dst_row);
+        break;
+    case RG_UI_SHOP_COMMAND_REFRESH:
+        (void)rg_skill_shop_refresh(shop, &app->run.rng);
+        break;
+    case RG_UI_SHOP_COMMAND_CONFIRM_ARMOR:
+        (void)rg_game_run_confirm_armor_reward(&app->run, command->src_row);
+        rg_ui_shop_close_armor_modal(&app->shop_view);
+        rg_ui_app_shop_check_merge(app);
+        break;
+    case RG_UI_SHOP_COMMAND_FIGHT:
+        rg_ui_app_start_battle(app);
+        break;
+    case RG_UI_SHOP_COMMAND_NONE:
+    default:
+        break;
+    }
+}
+
 static void rg_ui_app_start_run(rg_ui_app_t *app, const char *race_id) {
     size_t len = strlen(race_id);
 
@@ -30,7 +92,7 @@ static void rg_ui_app_start_run(rg_ui_app_t *app, const char *race_id) {
 
     rg_game_run_start_novice(&app->run, app->database, RG_UI_APP_SEED, app->race_id);
     app->run_active = true;
-    app->screen = RG_UI_SCREEN_SHOP;
+    rg_ui_app_enter_shop(app);
 }
 
 void rg_ui_app_init(rg_ui_app_t *app, const rg_database_t *database, uint64_t frame) {
@@ -52,8 +114,11 @@ rg_ui_action_t rg_ui_app_decode_action(void) {
     if (riv->keys[RIV_KEYCODE_RIGHT].press || riv->keys[RIV_KEYCODE_D].press) {
         return RG_UI_ACTION_RIGHT;
     }
-    if (riv->keys[RIV_KEYCODE_ENTER].press || riv->keys[RIV_KEYCODE_SPACE].press ||
-        riv->keys[RIV_KEYCODE_Z].press) {
+    if (riv->keys[RIV_KEYCODE_ENTER].press || riv->keys[RIV_KEYCODE_KP_ENTER].press ||
+        riv->keys[RIV_KEYCODE_SPACE].press) {
+        return RG_UI_ACTION_FIGHT;
+    }
+    if (riv->keys[RIV_KEYCODE_Z].press) {
         return RG_UI_ACTION_CONFIRM;
     }
     if (riv->keys[RIV_KEYCODE_ESCAPE].press || riv->keys[RIV_KEYCODE_BACKSPACE].press) {
@@ -65,7 +130,10 @@ rg_ui_action_t rg_ui_app_decode_action(void) {
     if (riv->keys[RIV_KEYCODE_Q].press) {
         return RG_UI_ACTION_PREV_PANEL;
     }
-    if (riv->keys[RIV_KEYCODE_X].press || riv->keys[RIV_KEYCODE_DELETE].press) {
+    if (riv->keys[RIV_KEYCODE_X].press) {
+        return RG_UI_ACTION_REFRESH;
+    }
+    if (riv->keys[RIV_KEYCODE_C].press || riv->keys[RIV_KEYCODE_DELETE].press) {
         return RG_UI_ACTION_SELL;
     }
     return RG_UI_ACTION_NONE;
@@ -102,6 +170,17 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
         }
         break;
     }
+    case RG_UI_SCREEN_SHOP: {
+        rg_ui_shop_command_t command =
+            rg_ui_shop_handle(&app->shop_view, action, &app->run.shop, &app->run.player);
+
+        rg_ui_app_apply_shop_command(app, &command);
+        if (command.kind != RG_UI_SHOP_COMMAND_FIGHT &&
+            command.kind != RG_UI_SHOP_COMMAND_CONFIRM_ARMOR) {
+            rg_ui_app_shop_check_merge(app);
+        }
+        break;
+    }
     default:
         break;
     }
@@ -116,7 +195,7 @@ void rg_ui_app_draw(const rg_ui_app_t *app, uint64_t frame) {
         rg_ui_draw_race_select(&app->race_select);
         break;
     case RG_UI_SCREEN_SHOP:
-        rg_ui_draw_placeholder("SHOP");
+        rg_ui_draw_shop(&app->shop_view, &app->run);
         break;
     case RG_UI_SCREEN_CLASS_DRAFT:
         rg_ui_draw_placeholder("CLASS DRAFT");

@@ -145,6 +145,189 @@ void rg_ui_draw_race_select(const rg_ui_race_select_t *state) {
                   RG_UI_SCREEN_HEIGHT - 8, 1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
 }
 
+/* ---- Shop ------------------------------------------------------------- */
+
+#define RG_UI_SHOP_PANEL_H 96
+#define RG_UI_SHOP_ROW_H 16
+
+static void rg_ui_copy_trunc(char *dst, int dst_size, const char *src, int max_chars) {
+    int i = 0;
+
+    if (dst_size <= 0) {
+        return;
+    }
+    while (i < max_chars && i < dst_size - 1 && src[i] != '\0') {
+        dst[i] = src[i];
+        i++;
+    }
+    dst[i] = '\0';
+}
+
+static void rg_ui_draw_shop_row(const rg_ui_shop_t *state, const rg_game_run_t *run, int column,
+                                int row, int x, int y, int w) {
+    const rg_skill_def_t *skill = rg_ui_shop_slot_skill(&run->shop, &run->player, column, row);
+    bool is_cursor = (state->column == column && state->row == row && !state->armor_modal);
+    bool is_held = state->holding && state->hold_column == column && state->hold_row == row;
+    char label[RG_SKILL_NAME_MAX];
+    uint32_t name_color;
+
+    if (is_cursor) {
+        riv_draw_rect_fill(x, y - 2, w, RG_UI_SHOP_ROW_H - 1, rg_ui_color(RG_UI_COLOR_PANEL));
+        riv_draw_rect_line(x, y - 2, w, RG_UI_SHOP_ROW_H - 1,
+                           rg_ui_color(is_held ? RG_UI_COLOR_GOLD : RG_UI_COLOR_HIGHLIGHT));
+        riv_draw_text(">", RIV_SPRITESHEET_FONT_5X7, RIV_TOPLEFT, x + 2, y, 1,
+                      rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+    }
+
+    if (skill == NULL) {
+        bool unlocked = (column == RG_UI_SHOP_COLUMN_OFFERS)
+                            ? rg_skill_shop_is_offer_slot_unlocked(&run->shop, row)
+                            : rg_player_is_slot_unlocked(&run->player, row);
+
+        riv_draw_text(unlocked ? "- empty -" : "locked", RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT,
+                      x + 12, y + 3, 1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+        return;
+    }
+
+    name_color = is_cursor ? rg_ui_color(RG_UI_COLOR_HIGHLIGHT) : rg_ui_color(RG_UI_COLOR_TEXT);
+    if (is_held) {
+        name_color = rg_ui_color(RG_UI_COLOR_GOLD);
+    }
+
+    rg_ui_copy_trunc(label, (int)sizeof(label), skill->display_name, (w - 26) / 6);
+    riv_draw_text(label, RIV_SPRITESHEET_FONT_5X7, RIV_TOPLEFT, x + 12, y, 1, name_color);
+
+    if (column == RG_UI_SHOP_COLUMN_OFFERS && run->shop.config != NULL) {
+        riv_draw_text(riv_tprintf("%d SP", run->shop.config->shop_buy_cost),
+                      RIV_SPRITESHEET_FONT_3X5, RIV_TOPRIGHT, x + w - 4, y + 3, 1,
+                      rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    }
+}
+
+static void rg_ui_draw_shop_column(const rg_ui_shop_t *state, const rg_game_run_t *run, int column,
+                                   int x, int y, int w, int h, const char *title,
+                                   const char *title_right) {
+    int i;
+
+    riv_draw_rect_fill(x, y, w, h, rg_ui_color(RG_UI_COLOR_PANEL));
+    riv_draw_rect_line(x, y, w, h, rg_ui_color(RG_UI_COLOR_BORDER));
+
+    riv_draw_text(title, RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, x + 4, y + 4, 1,
+                  rg_ui_color(RG_UI_COLOR_GOLD));
+    if (title_right != NULL) {
+        riv_draw_text(title_right, RIV_SPRITESHEET_FONT_3X5, RIV_TOPRIGHT, x + w - 4, y + 4, 1,
+                      rg_ui_color(RG_UI_COLOR_TEXT));
+    }
+
+    for (i = 0; i < RG_UI_SHOP_ROWS; i++) {
+        rg_ui_draw_shop_row(state, run, column, i, x + 4, y + 16 + i * RG_UI_SHOP_ROW_H, w - 8);
+    }
+}
+
+static void rg_ui_draw_armor_card(const rg_ui_shop_t *state, const rg_armor_t *armor, int index,
+                                  int x, int y, int w, int h) {
+    bool selected = (state->armor_index == index);
+    char buf[16];
+
+    riv_draw_rect_fill(x, y, w, h, rg_ui_color(RG_UI_COLOR_PANEL));
+    riv_draw_rect_line(x, y, w, h,
+                       rg_ui_color(selected ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_BORDER));
+    if (selected) {
+        riv_draw_rect_line(x + 1, y + 1, w - 2, h - 2, rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+    }
+
+    riv_draw_text(armor->display_name, RIV_SPRITESHEET_FONT_3X5, RIV_CENTER, x + w / 2, y + 5, 1,
+                  rg_ui_color(RG_UI_COLOR_GOLD));
+
+    rg_ui_text_fx(buf, (int)sizeof(buf), armor->total_hp, 0);
+    riv_draw_text(riv_tprintf("+%s HP", buf), RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, x + 5, y + 16,
+                  1, rg_ui_color(RG_UI_COLOR_HP));
+    rg_ui_text_fx(buf, (int)sizeof(buf), armor->total_physical_power, 0);
+    riv_draw_text(riv_tprintf("+%s ATK", buf), RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, x + 5, y + 25,
+                  1, rg_ui_color(RG_UI_COLOR_TEXT));
+    rg_ui_text_fx(buf, (int)sizeof(buf), armor->total_armor, 0);
+    riv_draw_text(riv_tprintf("+%s DEF", buf), RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, x + 5, y + 34,
+                  1, rg_ui_color(RG_UI_COLOR_TEXT));
+    rg_ui_text_fx(buf, (int)sizeof(buf), armor->total_speed, 0);
+    riv_draw_text(riv_tprintf("+%s SPD", buf), RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, x + 5, y + 43,
+                  1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+}
+
+static void rg_ui_draw_shop_armor_modal(const rg_ui_shop_t *state, const rg_game_run_t *run) {
+    const int px = 20;
+    const int py = 24;
+    const int pw = 200;
+    const int ph = 88;
+    int i;
+
+    /* Dim the panels behind the modal with a full-screen fill. */
+    riv_draw_rect_fill(px, py, pw, ph, rg_ui_color(RG_UI_COLOR_BG));
+    riv_draw_rect_line(px, py, pw, ph, rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+    riv_draw_text("CHOOSE A REWARD", RIV_SPRITESHEET_FONT_5X7, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2,
+                  py + 5, 1, rg_ui_color(RG_UI_COLOR_GOLD));
+
+    for (i = 0; i < RG_UI_SHOP_ARMOR_CHOICES && i < run->armor_choice_count; i++) {
+        rg_ui_draw_armor_card(state, &run->armor_choices[i], i, px + 6 + i * 64, py + 18, 60, 56);
+    }
+
+    riv_draw_text("Z / ENTER CHOOSE", RIV_SPRITESHEET_FONT_3X5, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2,
+                  RG_UI_SCREEN_HEIGHT - 8, 1, rg_ui_color(RG_UI_COLOR_TEXT));
+}
+
+void rg_ui_draw_shop(const rg_ui_shop_t *state, const rg_game_run_t *run) {
+    const rg_player_t *player = &run->player;
+    const rg_skill_def_t *cursor_skill;
+    char buf[64];
+    int panel_y = 15;
+    int desc_y;
+
+    rg_ui_draw_clear();
+
+    /* Header: vitals, progress and identity. */
+    rg_ui_text_ratio(buf, (int)sizeof(buf), player->stats.hp, player->stats.total_hp);
+    riv_draw_text(riv_tprintf("HP %s", buf), RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, 3, 4, 1,
+                  rg_ui_color(RG_UI_COLOR_HP));
+    rg_ui_text_ratio(buf, (int)sizeof(buf), player->stats.mp, player->stats.total_mp);
+    riv_draw_text(riv_tprintf("MP %s", buf), RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, 44, 4, 1,
+                  rg_ui_color(RG_UI_COLOR_MP));
+    riv_draw_text(
+        riv_tprintf("WINS %d/%d  LIVES %d", run->rounds_won, run->target_wins, run->lives),
+        RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, 92, 4, 1, rg_ui_color(RG_UI_COLOR_TEXT));
+    riv_draw_text(riv_tprintf("%s L%d", player->character_class_name, player->level),
+                  RIV_SPRITESHEET_FONT_3X5, RIV_TOPRIGHT, RG_UI_SCREEN_WIDTH - 3, 4, 1,
+                  rg_ui_color(RG_UI_COLOR_GOLD));
+
+    rg_ui_draw_shop_column(
+        state, run, RG_UI_SHOP_COLUMN_OFFERS, 3, panel_y, 115, RG_UI_SHOP_PANEL_H, "SHOP",
+        run->shop.config != NULL ? riv_tprintf("%d SP", run->shop.skill_points) : NULL);
+    rg_ui_draw_shop_column(state, run, RG_UI_SHOP_COLUMN_BUILD, 122, panel_y, 115,
+                           RG_UI_SHOP_PANEL_H, "ROTATION", NULL);
+
+    /* Highlighted skill description. */
+    cursor_skill = rg_ui_shop_slot_skill(&run->shop, &run->player, state->column, state->row);
+    desc_y = panel_y + RG_UI_SHOP_PANEL_H + 2;
+    if (cursor_skill != NULL) {
+        if (state->column == RG_UI_SHOP_COLUMN_OFFERS && run->shop.config != NULL) {
+            riv_snprintf(buf, sizeof(buf), "%s  -  %d SP", cursor_skill->display_name,
+                         run->shop.config->shop_buy_cost);
+        } else {
+            riv_snprintf(buf, sizeof(buf), "%s", cursor_skill->display_name);
+        }
+        riv_draw_text(buf, RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, 4, desc_y, 1,
+                      rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+        rg_ui_draw_wrapped(cursor_skill->description, 4, desc_y + 8, 58, RG_UI_SCREEN_HEIGHT - 8,
+                           rg_ui_color(RG_UI_COLOR_TEXT));
+    }
+
+    riv_draw_text("ARROWS move   Z pick/place   C sell   X refresh   ENTER fight",
+                  RIV_SPRITESHEET_FONT_3X5, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2,
+                  RG_UI_SCREEN_HEIGHT - 6, 1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+
+    if (state->armor_modal) {
+        rg_ui_draw_shop_armor_modal(state, run);
+    }
+}
+
 void rg_ui_draw_placeholder(const char *title) {
     rg_ui_draw_clear();
 
