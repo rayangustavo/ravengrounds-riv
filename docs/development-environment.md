@@ -54,12 +54,28 @@ make build    # cartridge build — requires the RIV SDK
 
 ## RIV SDK (cartridge builds)
 
-Building a `.sqfs` needs the RIV SDK (`rivemu`, `riv-mksqfs`, `riv-opt-flags`,
-`riv-strip`). It is **not installed yet**; installing it requires `sudo` (apt)
-or Docker. Follow
-[the upstream instructions](https://github.com/rives-io/riv#compiling-riv-emulator).
-Until then, `.sqfs` builds are the only blocked step — everything else runs
-natively.
+Building a `.sqfs` needs the RIV SDK tools (`rivemu`, `riv-mksqfs`,
+`riv-opt-flags`, `riv-strip`). The quickest install is the upstream prebuilt
+release — no `sudo` and no Docker:
+
+```sh
+mkdir -p ~/.local/bin ~/.local/share/riv
+curl -fsSL -o ~/.local/bin/rivemu \
+  https://github.com/rives-io/riv/releases/download/v0.3-rc16/rivemu-linux-amd64
+chmod +x ~/.local/bin/rivemu
+curl -fsSL -o ~/.local/share/riv/rivos-sdk.ext2 \
+  https://github.com/rives-io/riv/releases/download/v0.3-rc16/rivos-sdk.ext2
+echo 'export RIVEMU_SDK="$HOME/.local/share/riv/rivos-sdk.ext2"' >> ~/.bashrc
+```
+
+`rivemu` embeds the kernel, so the rootfs image is the only separate download
+(it is ~500 MB). `rivemu -sdk` reads `RIVEMU_SDK` when set and otherwise looks
+for `rivos-sdk.ext2` in the current directory, which is what the Makefile's
+`RIVEMU_EXEC` relies on.
+
+With that in place `make build`, `make run`, `make record` and `make replay` all
+work; the toolchain runs inside the SDK image. `make lint` still only
+syntax-checks against the pinned header and needs none of this.
 
 ## Picking up work
 

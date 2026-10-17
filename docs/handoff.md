@@ -35,27 +35,58 @@ stand, how to start, and a ready-to-paste kickoff prompt.
   [ADR-0007](decisions/0007-ui-architecture.md)). A run is playable start to
   finish: menu → race → shop → battle → class draft → … → game over. The only
   Phase 4 item left is re-quantising the dark-fantasy art direction.
-- The native suite is green: **25 test binaries, 14,818 checks, 0 failures**
+- **Phase 5 (output card & external seed) is complete.** The output card now
+  carries the full [ADR-0004](decisions/0004-output-card-contract.md) schema —
+  `run` (seed, class, race, final round, result) and `build` (skills,
+  equipment) — written by the pure `src/core/rg_outcard` and mapped from
+  gameplay state by `rg_ui_app_format_outcard`. The run seed is read from the
+  RIV **input card** (`riv->incard`) via `src/core/rg_run_seed` and fed into
+  `rg_game_run_start`.
+  > **Correction to earlier notes:** the seed does *not* come from a
+  > `riv->game_parameters` field — libriv has no such field (checked against
+  > the pinned header, upstream `main` and the v0.3-rc tags). The input card is
+  > the right channel anyway: it is what a replay re-submits, so it is the only
+  > external input that survives on-chain verification.
+- The native suite is green: **27 test binaries, 14,925 checks, 0 failures**
   (`make test`), `make lint` is clean and `make format` leaves no diff.
 - The development environment is set up and documented in
   [`development-environment.md`](development-environment.md): work happens
   inside WSL2, with the Godot original on Windows.
-- The cartridge `.sqfs` build is the **only blocked step** — it needs the RIV SDK
-  (`rivemu`, `riv-mksqfs`, ...), which is not installed yet (requires `sudo` or
-  Docker). Everything else runs natively.
+- **The cartridge now builds and runs.** The RIV SDK was installed from the
+  upstream prebuilt release (`rivemu` + `rivos-sdk.ext2`, no `sudo` or Docker
+  needed); see [`development-environment.md`](development-environment.md).
+  `make build` produces `ravengrounds.sqfs`, which boots, reaches the menu and
+  exits cleanly in the emulator.
+- **Determinism is verified on the RISC-V target, not only the host.** Two
+  headless runs of the same build and entropy yield an identical output-card
+  sha256 *and* an identical machine root hash (`rivemu -print-final-hash`). The
+  external seed from the input card was exercised the same way: the machine
+  hash changes with the seed and repeats exactly when it is held constant.
+- **Still unverified: the combat path on RISC-V.** The above covers boot, menu
+  and seed handling at fixed frames; exercising a battle needs a recorded input
+  log (`make record`, or a synthetic one), because the game must first be
+  driven past the menu.
+- A local **balance dashboard** lives in [`tools/dashboard`](dashboard.md)
+  (`make dashboard`): it edits the balance CSVs, rebuilds and runs fixed-seed
+  headless simulations. It is a development tool — edits are packed into the
+  `.sqfs` at build time and never injected while the game runs, so it cannot
+  affect determinism.
 
 Full plan: [`roadmap.md`](roadmap.md). Build-in-public history:
 [`devlog/`](devlog). Background and invariants: [`../AGENTS.md`](../AGENTS.md)
 and [`architecture.md`](architecture.md).
 
-## Next up: Phase 5 — output card & game parameters
+## Next up: Phase 6 — publish
 
-- Finalise the output card schema (see [ADR-0004](decisions/0004-output-card-contract.md))
-  as the NFT payload; the card is currently written from the active screen only.
-- Plumb an external initial seed from RIV game parameters (`riv->game_parameters`)
-  into `rg_game_run_start`, completing the last unchecked Phase 3 item.
 - Remaining Phase 4 polish: re-quantise the dark-fantasy art direction into the
   renderer (functional text/rect UI today).
+- Polish (audio, feedback) and a balance pass.
+- Submit the built cartridge to RIVES.
+- Beyond the cartridge: a mint that consumes the verified output card from the
+  rollup notice (design notes in [`roadmap.md`](roadmap.md)).
+
+Phase 5 is done; [`roadmap.md`](roadmap.md) records what landed and why the
+seed rides the input card rather than a game-parameters field.
 
 ## How to start
 
@@ -82,18 +113,32 @@ Contexto a ler ANTES de qualquer coisa:
 - docs/development-environment.md
 
 Antes de propor mudanças:
-1. Rode `make test` e `make lint` e confirme que estão verdes. (O build do
-   cartucho .sqfs precisa do RIV SDK, que ainda NÃO está instalado — não
-   bloqueie trabalho por causa disso.)
+1. Rode `make test` e `make lint` e confirme que estão verdes. O RIV SDK JÁ
+   está instalado (`make build` gera ravengrounds.sqfs) e o determinismo já foi
+   verificado no RISC-V; o que falta é exercitar o caminho de combate com um
+   replay gravado.
 2. Resuma em 5-8 linhas seu entendimento da arquitetura em camadas e das
    regras de determinismo. Se algo do contexto estiver inconsistente, aponte.
 
-Objetivo desta sessão: iniciar a FASE 5 — output card e game parameters:
-- Finalizar o schema do output card (ver ADR-0004) como payload do NFT.
-- Expor um seed inicial externo como game parameter do RIV e ligá-lo em
-  rg_game_run_start (último item pendente da Fase 3).
-- A Fase 4 (UI) está funcionalmente completa; resta apenas re-quantizar a
-  direção de arte em src/ui.
+Objetivo desta sessão: a FASE 6 — publicação e polimento:
+- Re-quantizar a direção de arte dark-fantasy no renderer de src/ui (único
+  item restante da Fase 4; o resto da UI está funcional).
+- Polimento (áudio, feedback) e passada de balanceamento.
+- Exercitar o caminho de combate no RISC-V com um replay gravado (`make
+  record`, ou um input log sintético): é o único ponto de determinismo ainda
+  não verificado.
+- Usar o dashboard de balance (`make dashboard`) para iterar em números e
+  validar jogando.
+- Submeter à RIVES.
+
+Contexto da Fase 5, já CONCLUÍDA (não refazer):
+- O output card já escreve o schema completo da ADR-0004 (seções run e build)
+  via src/core/rg_outcard, mapeado do estado de gameplay por
+  rg_ui_app_format_outcard.
+- O seed externo já entra pelo INPUT CARD (riv->incard) via src/core/rg_run_seed
+  e chega em rg_game_run_start. ATENÇÃO: NÃO existe campo riv->game_parameters
+  no libriv (verificado no header pinado, no upstream main e nas tags v0.3-rc);
+  o input card é o canal correto porque é o que um replay re-submete.
 
 Restrições inegociáveis:
 - src/core e src/gameplay são C99 puro e NUNCA incluem <riv.h>.

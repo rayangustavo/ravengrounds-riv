@@ -9,7 +9,9 @@ Goal: prove the toolchain end to end.
 
 - [x] Repository, license, contributing, CI, ADRs.
 - [x] `hello-riv` title screen cartridge.
-- [ ] Verified on a Linux machine with the RIV SDK (tracked in issues).
+- [x] Verified on a Linux machine with the RIV SDK. The cartridge builds,
+  boots, reaches the menu and writes an output card; determinism was
+  confirmed on the RISC-V target by comparing machine root hashes.
 
 Exit criteria: a `.sqfs` cartridge plays in the web emulator and produces an
 output card on replay.
@@ -39,7 +41,8 @@ output card on replay.
 - [x] `armor_generator` choice rolls (`rg_armor_gen_roll_choices`).
 - [x] `game_run` — lifecycle, class drafts, armour rewards and shop economy,
   with the run's RNG seeded explicitly (see ADR-0006).
-- [ ] Seed the run RNG from RIV game parameters (needs `src/riv`; Phase 5).
+- [x] Seed the run RNG from an external seed carried by the RIV input card
+  (wired up in `src/riv` in Phase 5).
 
 Every new piece is anchored by a golden fixture generated from the headless
 Godot (`skill_pool.csv`, `skill_shop.csv`, `armor_choices.csv`, `game_run.csv`,
@@ -60,14 +63,24 @@ Godot (`skill_pool.csv`, `skill_shop.csv`, `armor_choices.csv`, `game_run.csv`,
 The pure kernels (`rg_ui_*`) hold no `<riv.h>` and are covered by the native
 tests; only `rg_ui_draw` and `src/riv` talk to libriv (see ADR-0007).
 
-## Phase 5 — Output card & game parameters
+## Phase 5 — Output card & game parameters (complete)
 
-- Finalise the output card schema (see ADR-0004) as the NFT payload.
-- Expose an external initial seed as a game parameter.
+- [x] Finalise the output card schema (see ADR-0004) as the NFT payload: the
+  `run` and `build` sections are written by `src/core/rg_outcard`, with the
+  gameplay-to-primitive mapping in `rg_ui_app_format_outcard`.
+- [x] Expose an external initial seed and wire it into `rg_game_run_start`.
+  It arrives through the RIV **input card** (`riv->incard`) rather than a
+  game-parameters field — libriv exposes no such field, and the input card is
+  what a replay re-submits, so it is the only channel that survives on-chain
+  verification. See `src/core/rg_run_seed`.
 
 ## Phase 6 — Publish
 
-- Polish (audio, feedback), balance pass.
+- Exercise the combat path on RISC-V with a recorded replay — the one
+  piece of determinism still unverified (boot, menu and seed handling
+  already reproduce bit-for-bit across runs).
+- Balance pass, iterating on the CSVs with the dashboard (`make dashboard`).
+- Polish (audio, feedback).
 - Submit the cartridge to RIVES.
 - Publish the build-in-public devlog.
 

@@ -45,8 +45,20 @@ Rules:
   `(seed, inputs)`.
 - Fields are added, never repurposed. Removals/renames require a new ADR and a
   version bump.
-- Phase 0 writes a minimal card (`game`, `version`, `phase`, `frames`); the
-  `run`/`build` sections arrive in Phase 5.
+- `phase`, `frames` and `screen` are development/diagnostic fields kept from
+  the Phase 0 minimal card; consumers should key on `run`/`build`.
+
+Conventions fixed when the `run`/`build` sections landed (Phase 5):
+
+- `run.seed` is the canonical lowercase hex form written by
+  `rg_run_seed_format`, e.g. `"0x524156454e465245"`. It is read from the RIV
+  **input card** (`riv->incard`), not a game-parameters field — libriv exposes
+  none, and the input card is what a replay re-submits.
+- `run.class` is `null` while the player is still a Novice (no class drafted).
+- `build.equipment` entries are `"<Slot>:<variant>"`, e.g. `"Weapon:3"`.
+  Procedurally generated armour has no stable id, so the slot name plus the
+  generator's variant index is the deterministic identifier.
+- `build.skills` entries are the skill ids as decimal strings.
 
 ## Consequences
 
