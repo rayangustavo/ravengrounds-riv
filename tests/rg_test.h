@@ -35,6 +35,22 @@ static int rg_test_checks = 0;
         }                                                                                          \
     } while (0)
 
+/* Approximate floating-point comparison, for asserting fixed-point results
+ * against the Godot original's doubles (see ADR-0005). */
+#define RG_CHECK_NEAR(a, b, tol)                                                                   \
+    do {                                                                                           \
+        double rg_n_diff = (double)(a) - (double)(b);                                              \
+        if (rg_n_diff < 0.0) {                                                                     \
+            rg_n_diff = -rg_n_diff;                                                                \
+        }                                                                                          \
+        rg_test_checks++;                                                                          \
+        if (rg_n_diff > (double)(tol)) {                                                           \
+            rg_test_failures++;                                                                    \
+            fprintf(stderr, "  FAIL %s:%d: %s ~ %s (%.6f != %.6f)\n", __FILE__, __LINE__, #a, #b,  \
+                    (double)(a), (double)(b));                                                     \
+        }                                                                                          \
+    } while (0)
+
 #define RG_CHECK_STR_EQ(a, b)                                                                      \
     do {                                                                                           \
         rg_test_checks++;                                                                          \
