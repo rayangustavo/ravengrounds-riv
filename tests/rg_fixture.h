@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define RG_FIXTURE_MAX_CELLS 16
+#define RG_FIXTURE_MAX_CELLS 32
 
 typedef struct {
     char *data;

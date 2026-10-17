@@ -1,6 +1,8 @@
 #ifndef RG_ARMOR_H
 #define RG_ARMOR_H
 
+#include <stdbool.h>
+
 #include "gameplay/rg_fixed.h"
 
 /*
@@ -41,5 +43,21 @@ typedef struct {
 
 /* Human-readable slot name, as the generator composes display names. */
 const char *rg_armor_slot_name(rg_armor_slot_t slot);
+
+/*
+ * A nullable armour slot, used for equipment and bag arrays (the original
+ * stores object references that may be null). `present` is false for an empty
+ * slot; `item` is only meaningful when it is true.
+ */
+typedef struct {
+    bool present;
+    rg_armor_t item;
+} rg_armor_opt_t;
+
+/* An empty slot. */
+rg_armor_opt_t rg_armor_opt_none(void);
+
+/* A slot holding `item`. */
+rg_armor_opt_t rg_armor_opt_some(const rg_armor_t *item);
 
 #endif /* RG_ARMOR_H */
