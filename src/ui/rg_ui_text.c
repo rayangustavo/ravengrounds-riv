@@ -1,0 +1,63 @@
+#include "ui/rg_ui_text.h"
+
+#include <stdio.h>
+
+int rg_ui_text_int(char *buf, int size, int value) {
+    if (size <= 0) {
+        return 0;
+    }
+    return snprintf(buf, (size_t)size, "%d", value);
+}
+
+int rg_ui_text_fx(char *buf, int size, rg_fx_t value, int decimals) {
+    static const long long rg_ui_pow10[4] = {1, 10, 100, 1000};
+    long long scale;
+    long long magnitude;
+    long long scaled;
+    long long integer_part;
+    long long fraction_part;
+    const char *sign;
+
+    if (size <= 0) {
+        return 0;
+    }
+
+    if (decimals < 0) {
+        decimals = 0;
+    } else if (decimals > 3) {
+        decimals = 3;
+    }
+
+    /* Round half away from zero at the requested precision, then split. The
+     * magnitudes involved (|value| < 2^31, scale <= 1000) fit comfortably in
+     * int64 and the fixed-point denominator is 2^16. */
+    scale = rg_ui_pow10[decimals];
+    magnitude = (value < 0) ? -((long long)value) : (long long)value;
+    scaled = (magnitude * scale + (RG_FX_ONE / 2)) >> 16;
+    integer_part = scaled / scale;
+    fraction_part = scaled % scale;
+    sign = (value < 0) ? "-" : "";
+
+    if (decimals == 0) {
+        return snprintf(buf, (size_t)size, "%s%lld", sign, integer_part);
+    }
+    return snprintf(buf, (size_t)size, "%s%lld.%0*lld", sign, integer_part, decimals,
+                    fraction_part);
+}
+
+int rg_ui_text_ratio(char *buf, int size, rg_fx_t current, rg_fx_t maximum) {
+    char current_buf[24];
+    char maximum_buf[24];
+    int current_len;
+    int maximum_len;
+
+    if (size <= 0) {
+        return 0;
+    }
+
+    current_len = rg_ui_text_fx(current_buf, (int)sizeof(current_buf), current, 0);
+    maximum_len = rg_ui_text_fx(maximum_buf, (int)sizeof(maximum_buf), maximum, 0);
+
+    snprintf(buf, (size_t)size, "%s/%s", current_buf, maximum_buf);
+    return current_len + 1 + maximum_len;
+}

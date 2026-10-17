@@ -59,7 +59,11 @@ test:
 	$(MAKE) -C tests test
 
 format:
-	clang-format -i $(SOURCES) $(wildcard $(SRC_DIR)/core/*.h) $(wildcard $(SRC_DIR)/gameplay/*.h)
+	clang-format -i $(SOURCES) \
+		$(wildcard $(SRC_DIR)/core/*.h) \
+		$(wildcard $(SRC_DIR)/gameplay/*.h) \
+		$(wildcard $(SRC_DIR)/ui/*.h) \
+		$(wildcard $(SRC_DIR)/riv/*.h)
 
 # Host-side syntax check of the cartridge sources against the pinned libriv.
 lint: fetch-riv-header

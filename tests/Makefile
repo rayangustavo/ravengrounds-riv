@@ -6,7 +6,13 @@ CC ?= cc
 CFLAGS ?= -std=c99 -Wall -Wextra -Werror
 INCLUDES = -I.. -I../src
 
-PURE_SRC = $(wildcard ../src/core/*.c) $(wildcard ../src/gameplay/*.c)
+# Pure UI modules (no <riv.h>); the libriv renderer is cartridge-only and is
+# deliberately excluded so the tests stay host-buildable.
+UI_PURE_SRC = \
+	../src/ui/rg_ui_nav.c \
+	../src/ui/rg_ui_text.c
+
+PURE_SRC = $(wildcard ../src/core/*.c) $(wildcard ../src/gameplay/*.c) $(UI_PURE_SRC)
 TEST_SRC = $(wildcard *.c)
 TEST_BINS = $(patsubst %.c,%,$(TEST_SRC))
 
