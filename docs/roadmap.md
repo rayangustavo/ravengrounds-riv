@@ -32,11 +32,18 @@ output card on replay.
   `CombatStatus` (status effects), which the battle core needs but the original
   roadmap listed for later phases.
 
-## Phase 3 — Full run (`src/gameplay`)
+## Phase 3 — Full run (`src/gameplay`) (complete)
 
-- Port `skill_pool`, `skill_shop`, `armor_generator`, `game_run`.
-- Draft, shop, equipment and economy.
-- Run RNG seeded from RIV game parameters.
+- [x] `skill_pool` — the mutable pool of available skill copies.
+- [x] `skill_shop` — offers, buying/selling, refresh and 3-into-1 merging.
+- [x] `armor_generator` choice rolls (`rg_armor_gen_roll_choices`).
+- [x] `game_run` — lifecycle, class drafts, armour rewards and shop economy,
+  with the run's RNG seeded explicitly (see ADR-0006).
+- [ ] Seed the run RNG from RIV game parameters (needs `src/riv`; Phase 5).
+
+Every new piece is anchored by a golden fixture generated from the headless
+Godot (`skill_pool.csv`, `skill_shop.csv`, `armor_choices.csv`, `game_run.csv`,
+`randf.csv`).
 
 ## Phase 4 — UI (`src/ui`)
 

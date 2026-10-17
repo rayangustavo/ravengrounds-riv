@@ -150,8 +150,12 @@ unit tests and an exact parity check) are done. **Phase 2 — the `src/gameplay`
 battle core — is also done**: fixed-point math, the Godot-compatible seeded
 PRNG, armour/stats/status/damage, the player and enemy entities and the battle
 simulation, all matched 1:1 against golden fixtures from the headless Godot
-`BattleSimulation`. See `docs/roadmap.md`; for the current state and a
-ready-to-paste session kickoff prompt, see `docs/handoff.md`.
+`BattleSimulation`. **Phase 3 — the full run — is done too**: the skill pool, the
+shop, armour choice rolls and the seeded `rg_game_run` (lifecycle, class drafts,
+armour rewards and economy; see `docs/decisions/0006-run-determinism.md`), each
+anchored by its own golden fixture. Only the RIV-side seed plumbing remains
+(Phase 5). See `docs/roadmap.md`; for the current state and a ready-to-paste
+session kickoff prompt, see `docs/handoff.md`.
 
 Data shape notes (important for the parser):
 

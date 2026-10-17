@@ -20,6 +20,13 @@ stand, how to start, and a ready-to-paste kickoff prompt.
   entities (`rg_player`, `rg_enemy`) and the battle simulation (`rg_battle`).
   Golden fixtures generated from the headless Godot `BattleSimulation` are
   replayed by the native tests and match 1:1 (see `tests/fixtures/`).
+- **Phase 3 (full run) is complete.** `src/gameplay/` also holds the skill pool
+  (`rg_skill_pool`), the shop (`rg_skill_shop`), armour choice rolls
+  (`rg_armor_gen_roll_choices`) and the run itself (`rg_game_run`) — lifecycle,
+  class drafts, armour rewards and economy — with an explicitly seeded RNG
+  (see [ADR-0006](decisions/0006-run-determinism.md)). Each piece is anchored by
+  a golden fixture from the headless Godot (`skill_pool.csv`, `skill_shop.csv`,
+  `armor_choices.csv`, `game_run.csv`, `randf.csv`).
 - The development environment is set up and documented in
   [`development-environment.md`](development-environment.md): work happens
   inside WSL2, with the Godot original on Windows.
@@ -31,11 +38,14 @@ Full plan: [`roadmap.md`](roadmap.md). Build-in-public history:
 [`devlog/`](devlog). Background and invariants: [`../AGENTS.md`](../AGENTS.md)
 and [`architecture.md`](architecture.md).
 
-## Next up: Phase 3 — the full run (`src/gameplay`)
+## Next up: Phase 4 — the UI (`src/ui`)
 
-- Port `skill_pool`, `skill_shop`, `armor_generator` set rolls and `game_run`.
-- Draft, shop, equipment and economy.
-- Seed the run RNG from RIV game parameters.
+- Menus, race/class selection, draft, shop and battle, software-rendered at
+  240x136 (see ADR-0003).
+- `src/ui` is the only other layer allowed to `#include <riv.h>`; it reads state
+  and emits intents back to `src/gameplay`, never mutating state directly.
+- The remaining unchecked Phase 3 item — plumbing an external seed from RIV game
+  parameters into `rg_game_run_start` — lands with the platform wiring in Phase 5.
 
 ## How to start
 
@@ -58,7 +68,7 @@ Rollups, verificável on-chain). O original em Godot está em
 Contexto a ler ANTES de qualquer coisa:
 - AGENTS.md (brief principal)
 - docs/architecture.md e docs/roadmap.md
-- docs/decisions/0001..0004
+- docs/decisions/0001..0006
 - docs/development-environment.md
 
 Antes de propor mudanças:
@@ -68,12 +78,13 @@ Antes de propor mudanças:
 2. Resuma em 5-8 linhas seu entendimento da arquitetura em camadas e das
    regras de determinismo. Se algo do contexto estiver inconsistente, aponte.
 
-Objetivo desta sessão: iniciar a FASE 3 — a run completa em src/gameplay:
-- Portar skill_pool, skill_shop, os rolls de conjunto do armor_generator e game_run.
-- Draft, loja, equipamento e economia da run.
-- Semear o RNG da run a partir dos game parameters da RIV.
-- Manter os testes de paridade áureos (golden parity fixtures) gerados a partir
-  do Godot headless para cada peça nova.
+Objetivo desta sessão: iniciar a FASE 4 — a UI em src/ui:
+- Menus, seleção de raça/classe, draft, loja e batalha, renderizados em
+  software a 240x136 (ver ADR-0003).
+- src/ui lê o estado puro (src/gameplay) e emite intents; nunca muta o estado
+  diretamente. É a única camada, além de src/riv, que pode incluir <riv.h>.
+- Manter os testes nativos verdes; a lógica de jogo já está coberta por
+  fixtures áureos do Godot headless.
 
 Restrições inegociáveis:
 - src/core e src/gameplay são C99 puro e NUNCA incluem <riv.h>.
