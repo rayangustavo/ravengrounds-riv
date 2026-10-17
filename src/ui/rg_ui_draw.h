@@ -1,0 +1,25 @@
+#ifndef RG_UI_DRAW_H
+#define RG_UI_DRAW_H
+
+#include <stdint.h>
+
+#include "ui/rg_ui_menu.h"
+#include "ui/rg_ui_race_select.h"
+
+/*
+ * The libriv renderer. This is the only UI translation unit that includes
+ * <riv.h>; it turns the pure kernel's state into draw calls and holds no game
+ * logic (see ADR-0007). Screens are drawn through the `rg_ui_*` kernel types
+ * only, so the header stays free of libriv.
+ */
+
+/* Clears the whole frame to the background colour. */
+void rg_ui_draw_clear(void);
+
+void rg_ui_draw_menu(const rg_ui_menu_t *menu, uint64_t frame);
+void rg_ui_draw_race_select(const rg_ui_race_select_t *state);
+
+/* Temporary centred placeholder for screens not yet implemented. */
+void rg_ui_draw_placeholder(const char *title);
+
+#endif /* RG_UI_DRAW_H */

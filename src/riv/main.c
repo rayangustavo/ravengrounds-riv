@@ -1,70 +1,58 @@
 /*
  * RAVENGROUNDS - RIV cartridge entry point.
  *
- * Phase 0: renders a title screen and writes a minimal output card, proving
- * the toolchain and the platform contract end to end.
- *
- * This is the only layer allowed to talk to libriv directly alongside
- * `src/ui` (see docs/architecture.md).
+ * Loads the balance data, hands the frame loop to the application controller
+ * (`rg_ui_app`) and writes the output card. All libriv use is confined to this
+ * layer and `src/ui` (see docs/architecture.md and ADR-0007).
  */
 
 #include <riv.h>
 
+#include "core/rg_database.h"
 #include "core/rg_version.h"
+#include "riv/rg_app.h"
+#include "ui/rg_ui.h"
 
-#define RG_SCREEN_WIDTH 240
-#define RG_SCREEN_HEIGHT 136
 #define RG_TARGET_FPS 60
 
-/* Colour aliases so the palette can be swapped later (see ADR-0003). */
-#define RG_COLOR_BG RIV_COLOR_DARKSLATE
-#define RG_COLOR_TITLE RIV_COLOR_GOLD
-#define RG_COLOR_SUBTITLE RIV_COLOR_LIGHTGREY
-#define RG_COLOR_PROMPT_ON RIV_COLOR_WHITE
-#define RG_COLOR_PROMPT_OFF RIV_COLOR_GREY
+static const char *RG_DATA_CONFIG = "assets/data/game_config.csv";
+static const char *RG_DATA_CLASSES = "assets/data/classes.csv";
+static const char *RG_DATA_SKILLS = "assets/data/skills.csv";
+
+static rg_database_t s_database;
 
 /*
- * Writes the canonical run result. See ADR-0004 for the schema contract.
- * Phase 0 emits a minimal card; run/build sections arrive in Phase 5.
+ * Writes the canonical run result. See ADR-0004 for the schema contract. The
+ * run/build sections arrive in Phase 5; for now the card records the build
+ * phase and the active screen so a replay can be identified.
  */
-static void rg_write_outcard(void) {
+static void rg_write_outcard(const rg_ui_app_t *app) {
     riv->outcard_len =
         riv_snprintf((char *)riv->outcard, RIV_SIZE_OUTCARD,
-                     "JSON{\"game\":\"%s\",\"version\":\"%s\",\"phase\":0,\"frames\":%d}",
-                     RG_GAME_NAME, rg_version_string(), (int)riv->frame);
-}
-
-static void rg_draw_title(long frame) {
-    riv_clear(RG_COLOR_BG);
-
-    riv_draw_text("RAVENGROUNDS", RIV_SPRITESHEET_FONT_5X7, RIV_CENTER, RG_SCREEN_WIDTH / 2,
-                  RG_SCREEN_HEIGHT / 2 - 20, 3, RG_COLOR_TITLE);
-
-    riv_draw_text("riv port - phase 0", RIV_SPRITESHEET_FONT_3X5, RIV_CENTER, RG_SCREEN_WIDTH / 2,
-                  RG_SCREEN_HEIGHT / 2 + 8, 1, RG_COLOR_SUBTITLE);
-
-    /* Blink the prompt at a steady, deterministic rate. */
-    uint32_t prompt_col = (frame % 60 < 30) ? RG_COLOR_PROMPT_ON : RG_COLOR_PROMPT_OFF;
-    riv_draw_text("PRESS ANY KEY", RIV_SPRITESHEET_FONT_5X7, RIV_CENTER, RG_SCREEN_WIDTH / 2,
-                  RG_SCREEN_HEIGHT - 24, 1, prompt_col);
-
-    riv_draw_text(riv_tprintf("v%s", rg_version_string()), RIV_SPRITESHEET_FONT_3X5,
-                  RIV_BOTTOMRIGHT, RG_SCREEN_WIDTH - 1, RG_SCREEN_HEIGHT - 1, 1, RG_COLOR_SUBTITLE);
+                     "JSON{\"game\":\"%s\",\"version\":\"%s\",\"phase\":4,\"frames\":%d,"
+                     "\"screen\":%d}",
+                     RG_GAME_NAME, rg_version_string(), (int)riv->frame, (int)app->screen);
 }
 
 int main(void) {
-    riv->width = RG_SCREEN_WIDTH;
-    riv->height = RG_SCREEN_HEIGHT;
+    rg_ui_app_t app;
+
+    riv->width = RG_UI_SCREEN_WIDTH;
+    riv->height = RG_UI_SCREEN_HEIGHT;
     riv->target_fps = RG_TARGET_FPS;
 
-    do {
-        rg_draw_title((long)riv->frame);
-        rg_write_outcard();
+    /* Failure leaves an empty database; the menu and race select do not need it,
+     * and start-run is the first consumer. */
+    (void)rg_database_load_from_files(&s_database, RG_DATA_CONFIG, RG_DATA_CLASSES, RG_DATA_SKILLS);
 
-        /* Any key ends the title screen in this Phase 0 skeleton. */
-        if (riv->key_toggle_count > 0) {
-            riv->quit = true;
-        }
+    rg_ui_app_init(&app, &s_database, riv->frame);
+
+    do {
+        rg_ui_action_t action = rg_ui_app_decode_action();
+
+        rg_ui_app_update(&app, action, riv->frame);
+        rg_ui_app_draw(&app, riv->frame);
+        rg_write_outcard(&app);
     } while (riv_present());
 
     return 0;
