@@ -73,6 +73,9 @@
   pre{margin:0;font:11px/1.45 var(--mono);white-space:pre-wrap;word-break:break-all;
       background:#0a0810;border:1px solid var(--line);border-radius:6px;padding:10px;
       max-height:280px;overflow:auto;color:var(--muted)}
+  .log{margin-top:10px;display:none}
+  .log.ok,.log.bad{display:block}
+  .log.bad{color:var(--bad);border-color:#5c1d24}
   .verdict{padding:9px 11px;border-radius:6px;font:12px var(--mono);margin-bottom:10px;display:none}
   .verdict.show{display:block}
   .verdict.ok{background:#0f2318;color:var(--ok);border:1px solid #1d5c39}
@@ -149,6 +152,7 @@
         <button class="act" id="btn-build">Build</button>
         <button class="act" id="btn-play">Play</button>
       </div>
+      <pre id="log" class="log">no action yet</pre>
     </div>
 
     <div class="card">
@@ -186,11 +190,32 @@ function toast(msg, bad){
   clearTimeout(t._h); t._h = setTimeout(()=>t.className='toast', 2600);
 }
 
+// Only /api/state is a read; every other endpoint is an action and the server
+// routes it exclusively on POST. An action sent with no body would otherwise
+// fall through to GET and come back 404.
 async function api(path, body){
-  const res = await fetch(path, body ? {
-    method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)
-  } : {});
-  return res.json();
+  const opts = { method: path === '/api/state' ? 'GET' : 'POST' };
+  if(body !== undefined){
+    opts.headers = {'Content-Type':'application/json'};
+    opts.body = JSON.stringify(body);
+  }
+  let res;
+  try { res = await fetch(path, opts); }
+  catch(e){ return { ok:false, errors:['request failed: ' + e.message] }; }
+  try { return await res.json(); }
+  catch(e){ return { ok:false, errors:['bad response (HTTP ' + res.status + ')'] }; }
+}
+
+// Actions used to fail with "see terminal", but the dashboard has no terminal.
+// Show the build/play/revert output in the page instead.
+function logAction(label, res){
+  const parts = [];
+  if(res.errors && res.errors.length) parts.push(res.errors.join('\n'));
+  if(res.stderr && res.stderr.trim()) parts.push(res.stderr.trim());
+  if(res.stdout && res.stdout.trim()) parts.push(res.stdout.trim());
+  const el = $('#log');
+  el.textContent = parts.length ? label + '\n' + parts.join('\n') : label + ' — ok';
+  el.className = 'log ' + (res.ok ? 'ok' : 'bad');
 }
 
 async function load(){
@@ -285,7 +310,8 @@ async function build(btn){
   btn.disabled = true; btn.innerHTML = '<span class="spin"></span>building';
   const res = await api('/api/build');
   btn.disabled = false; btn.textContent = old;
-  if(!res.ok){ toast('build failed — see terminal', true); return; }
+  logAction('build', res);
+  if(!res.ok){ toast('build failed — see the log', true); return; }
   toast('built in ' + res.seconds + 's');
   await load();
 }
@@ -316,13 +342,16 @@ $('#btn-save').addEventListener('click', save);
 $('#btn-build').addEventListener('click', e => build(e.target));
 $('#btn-play').addEventListener('click', async () => {
   const r = await api('/api/play');
+  logAction('play', r);
   r.ok ? toast('launched rivemu') : toast(r.errors.join('; '), true);
 });
 $('#btn-sim').addEventListener('click', simulate);
 $('#btn-revert').addEventListener('click', async () => {
   if(!confirm('Discard every dashboard edit and restore the snapshot taken at startup?')) return;
-  STATE = await api('/api/revert');
-  renderChips(); renderTable(); load();
+  const res = await api('/api/revert');
+  logAction('revert', res);
+  if(!res.ok){ toast(res.errors.join('; '), true); return; }
+  STATE = res; renderChips(); renderTable(); load();
   toast('reverted to snapshot');
 });
 

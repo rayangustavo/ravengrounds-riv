@@ -44,6 +44,9 @@ MAX_COLS = 32
 # cell containing any of these would silently shift every column after it.
 FORBIDDEN_IN_CELL = {",", "\n", "\r", '"', "#"}
 
+# Endpoints that mutate state; POST-only, so the UI must never GET them.
+ACTION_ROUTES = ("/api/save", "/api/build", "/api/simulate", "/api/play", "/api/revert")
+
 
 def riv_env() -> dict[str, str]:
     """Environment for SDK commands, defaulting to the usual install path."""
@@ -362,6 +365,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/api/state":
             self._send(self.state())
+            return
+        if self.path.rstrip("/") in ACTION_ROUTES:
+            self._send(
+                {
+                    "ok": False,
+                    "errors": [f"{self.path} is an action and must be POSTed"],
+                },
+                status=405,
+            )
             return
         self._send({"ok": False, "errors": ["not found"]}, status=404)
 

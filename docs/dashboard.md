@@ -47,6 +47,11 @@ them.
 The headless run is the useful part for balance work: fix a seed, change one
 number, run again and compare — instead of playing the same fight by hand.
 
+Build, Play and Revert print their output into the log under the Cartridge
+panel, so a failure shows the actual compiler or emulator message rather than a
+generic error. A GET to any of those endpoints is answered with 405 and a note
+that the endpoint is POST-only.
+
 ## The C parser is the validator and the oracle
 
 `tools/dashboard/db_dump.c` links the real `src/core` parser and prints the
