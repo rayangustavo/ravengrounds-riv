@@ -49,7 +49,16 @@ Godot (`skill_pool.csv`, `skill_shop.csv`, `armor_choices.csv`, `game_run.csv`,
 
 - Menus, race/class selection, draft, shop and battle, software-rendered at
   240x136 (see ADR-0003).
-- Reuse the dark-fantasy palette/art direction, re-quantised.
+- [x] Title menu and race selection.
+- [x] Shop (offers/rotation cursor, buy/sell/swap/refresh, armour-reward modal).
+- [x] Battle (turn-by-turn, rotations, outcome overlay).
+- [x] Class draft and the game-over/run-complete screen.
+- [x] App controller driving the phase machine (`src/riv/rg_app`), decoding
+  input and applying the kernels' intents to `src/gameplay`.
+- [ ] Re-quantise the dark-fantasy art direction into the `src/ui` renderer.
+
+The pure kernels (`rg_ui_*`) hold no `<riv.h>` and are covered by the native
+tests; only `rg_ui_draw` and `src/riv` talk to libriv (see ADR-0007).
 
 ## Phase 5 — Output card & game parameters
 

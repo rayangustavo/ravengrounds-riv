@@ -153,8 +153,13 @@ simulation, all matched 1:1 against golden fixtures from the headless Godot
 `BattleSimulation`. **Phase 3 — the full run — is done too**: the skill pool, the
 shop, armour choice rolls and the seeded `rg_game_run` (lifecycle, class drafts,
 armour rewards and economy; see `docs/decisions/0006-run-determinism.md`), each
-anchored by its own golden fixture. Only the RIV-side seed plumbing remains
-(Phase 5). See `docs/roadmap.md`; for the current state and a ready-to-paste
+anchored by its own golden fixture. **Phase 4 — the UI — is functionally
+complete**: the pure screen kernels in `src/ui` (menu, race select, shop, battle,
+class draft) and the thin libriv renderer, driven by the `src/riv/rg_app`
+controller; a run is playable start to finish (see
+`docs/decisions/0007-ui-architecture.md`). Only art re-quantisation (Phase 4) and
+the RIV-side seed plumbing (Phase 5) remain. See `docs/roadmap.md`; for the
+current state and a ready-to-paste
 session kickoff prompt, see `docs/handoff.md`.
 
 Data shape notes (important for the parser):
