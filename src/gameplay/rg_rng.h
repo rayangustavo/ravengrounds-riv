@@ -1,6 +1,7 @@
 #ifndef RG_RNG_H
 #define RG_RNG_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /*
@@ -26,5 +27,12 @@ uint32_t rg_rng_rand_u32(rg_rng_t *rng);
 /* Uniform integer in [from, to] (inclusive). Mirrors `randi_range`, including
  * its bounded (rejection-sampled) draw, so streams match Godot exactly. */
 int rg_rng_range(rg_rng_t *rng, int from, int to);
+
+/* Mirrors Godot's `randf() < 0.5`, consuming the same two 32-bit draws (or one
+ * when the first is zero, where `randf()` short-circuits to 0.0). Godot builds
+ * the float from a leading-zero exponent and a significand, which reduces to an
+ * exact integer comparison against 0.5 — no floating point enters the decision.
+ * Validated against Godot by the `randf` fixture section. */
+bool rg_rng_coin(rg_rng_t *rng);
 
 #endif /* RG_RNG_H */

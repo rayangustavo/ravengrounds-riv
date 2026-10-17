@@ -49,3 +49,27 @@ int rg_rng_range(rg_rng_t *rng, int from, int to) {
     int lo = from < to ? from : to;
     return (int)rg_rng_bounded(rng, bound) + lo;
 }
+
+bool rg_rng_coin(rg_rng_t *rng) {
+    /* Godot's RandomPCG::randf():
+     *   proto = rand();
+     *   if (proto == 0) return 0.0f;
+     *   return ldexpf((float)(rand() | 0x80000001), -32 - clz32(proto)); */
+    uint32_t proto = rg_rng_rand_u32(rng);
+    if (proto == 0u) {
+        return true; /* randf() == 0.0 */
+    }
+    uint32_t significand = rg_rng_rand_u32(rng);
+
+    /* (float)(significand | 0x80000001) is scaled by 2^-(32 + clz32(proto)).
+     * Comparing the result against 0.5 therefore reduces to a plain integer
+     * test on the leading-zero count of `proto`. */
+    if (proto < 0x40000000u) {
+        return true; /* clz >= 2: always below 0.5 */
+    }
+    if (proto < 0x80000000u) {
+        /* clz == 1: only a significand rounding up to 2^32 reaches 0.5. */
+        return (significand | 0x80000001u) < 0xFFFFFF80u;
+    }
+    return false; /* clz == 0: always at or above 0.5 */
+}

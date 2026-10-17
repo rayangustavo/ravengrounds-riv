@@ -30,6 +30,7 @@ Godot's banner.
 | File | Section | Contents |
 | ---- | ------- | -------- |
 | `rng_stream.csv` | `rng` | `randi()` / `randi_range()` streams per seed — anchors the PCG parity of `rg_rng`. |
+| `randf.csv` | `randf` | `randf() < 0.5` coins paired with the next `randi()` per seed — anchors `rg_rng_coin` (value and draw count). |
 | `armor_rolls.csv` | `armor` | `ArmorGenerator.roll` outputs per seed/level/slot — anchors `rg_armor_gen`. |
 | `armor_choices.csv` | `armor_choices` | `ArmorGenerator.roll_choices` groups per seed/level/count — anchors `rg_armor_gen_roll_choices`. |
 | `player_create.csv` | `player` | `PlayerCharacter` creation, Novice creation and class application — anchors `rg_player`. |
@@ -37,6 +38,7 @@ Godot's banner.
 | `battle_transcript.csv` | `battle` | Turn-by-turn `BattleSimulation` results (outcome, damage, HP/MP, status stacks, damage events) — anchors `rg_battle`. |
 | `skill_pool.csv` | `skill_pool` | `SkillPool` draw/return/tier-filter transcripts per seed — anchors `rg_skill_pool`. |
 | `skill_shop.csv` | `skill_shop` | `SkillShop` buy/sell/refresh/merge/swap transcripts per seed — anchors `rg_skill_shop`. |
+| `game_run.csv` | `game_run` | `GameRun` lifecycle transcripts (win/lose transitions, class drafts, armour rewards) per seed — anchors `rg_game_run`. |
 
 Fixture rows are CSV, may start with `#` comments, and are read by tests with
 `tests/rg_fixture.h` (streaming, no row cap, unlike `rg_csv`).

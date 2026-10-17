@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -60,6 +61,60 @@ static void test_rng_matches_godot_stream(void) {
     rg_fixture_free(&fixture);
 }
 
+/* The integer coin must match Godot's `randf() < 0.5` and consume the same
+ * draws. Each fixture row pairs the coin with the following `randi()`, so a
+ * stream that stays aligned can only be produced by an equal draw count. */
+static void test_rng_coin_matches_godot_randf(void) {
+    rg_fixture_t fixture;
+    RG_CHECK(rg_fixture_load(&fixture, "fixtures/randf.csv"));
+    if (fixture.data == NULL) {
+        return;
+    }
+
+    rg_rng_t rng;
+    bool active = false;
+    int current_seed = -1;
+    int rows = 0;
+    const char *cells[RG_FIXTURE_MAX_CELLS];
+    int count;
+    while ((count = rg_fixture_next_row(&fixture, cells)) > 0) {
+        RG_CHECK(count >= 4);
+        if (count < 4) {
+            break;
+        }
+        int seed = atoi(cells[0]);
+        int expected_coin = atoi(cells[2]);
+        uint32_t expected_next = (uint32_t)strtoul(cells[3], NULL, 10);
+
+        if (!active || seed != current_seed) {
+            rg_rng_seed(&rng, (uint64_t)seed);
+            active = true;
+            current_seed = seed;
+        }
+
+        RG_CHECK_EQ_INT(rg_rng_coin(&rng) ? 1 : 0, expected_coin);
+        RG_CHECK_EQ_INT((long long)rg_rng_rand_u32(&rng), (long long)expected_next);
+        rows++;
+    }
+
+    RG_CHECK(rows > 0);
+    rg_fixture_free(&fixture);
+}
+
+/* Godot's `randf()` short-circuits to 0.0 (one draw) when the first draw is
+ * zero; the coin must mirror that draw count so later draws stay aligned. */
+static void test_rng_coin_zero_first_draw_consumes_one(void) {
+    rg_rng_t coin;
+    coin.state = 0;
+    coin.inc = 1;
+    rg_rng_t reference = coin;
+
+    RG_CHECK(rg_rng_coin(&coin));
+    RG_CHECK_EQ_INT(rg_rng_rand_u32(&reference), 0); /* first draw is zero */
+    RG_CHECK_EQ_INT((long long)rg_rng_rand_u32(&coin),
+                    (long long)rg_rng_rand_u32(&reference)); /* exactly one draw used */
+}
+
 /* The same seed restarts the exact same stream; different seeds diverge. */
 static void test_rng_is_deterministic(void) {
     rg_rng_t a;
@@ -103,6 +158,8 @@ static void test_rng_range_inclusive_and_bounded(void) {
 
 int main(void) {
     RG_RUN(test_rng_matches_godot_stream);
+    RG_RUN(test_rng_coin_matches_godot_randf);
+    RG_RUN(test_rng_coin_zero_first_draw_consumes_one);
     RG_RUN(test_rng_is_deterministic);
     RG_RUN(test_rng_range_inclusive_and_bounded);
     return rg_test_report();
