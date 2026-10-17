@@ -36,6 +36,7 @@ Godot's banner.
 | `enemy_create.csv` | `enemy` | `Enemy.create` sprites, scaled stats and builds — anchors `rg_enemy`. |
 | `battle_transcript.csv` | `battle` | Turn-by-turn `BattleSimulation` results (outcome, damage, HP/MP, status stacks, damage events) — anchors `rg_battle`. |
 | `skill_pool.csv` | `skill_pool` | `SkillPool` draw/return/tier-filter transcripts per seed — anchors `rg_skill_pool`. |
+| `skill_shop.csv` | `skill_shop` | `SkillShop` buy/sell/refresh/merge/swap transcripts per seed — anchors `rg_skill_shop`. |
 
 Fixture rows are CSV, may start with `#` comments, and are read by tests with
 `tests/rg_fixture.h` (streaming, no row cap, unlike `rg_csv`).
