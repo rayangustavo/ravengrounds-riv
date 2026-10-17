@@ -42,7 +42,13 @@ build: $(CART)
 $(ELF): $(SOURCES)
 	$(RIVEMU_EXEC) "gcc $(SOURCES) -I$(SRC_DIR) -o $@ $(CFLAGS) && riv-strip $@"
 
+# `riv-run` launches the first executable file at the cartridge root as its
+# entry point, and `riv-mksqfs` preserves host permissions. Only the binary may
+# be executable: a data file carrying the exec bit (e.g. one copied from a
+# Windows mount) would be executed as a shell script instead, and the cartridge
+# would exit with status 127 before reaching the menu.
 $(CART): $(ELF) $(DATA_FILES)
+	chmod a-x $(DATA_FILES)
 	$(RIVEMU_EXEC) "riv-mksqfs $(DATA_FILES) $< $@"
 
 run: $(CART)
