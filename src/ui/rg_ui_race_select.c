@@ -45,6 +45,7 @@ rg_ui_race_select_result_t rg_ui_race_select_handle(rg_ui_race_select_t *state,
         rg_ui_race_select_move(state, 1);
         return RG_UI_RACE_SELECT_STAY;
     case RG_UI_ACTION_CONFIRM:
+    case RG_UI_ACTION_FIGHT:
         if (state->modal_open) {
             return RG_UI_RACE_SELECT_CONFIRM;
         }

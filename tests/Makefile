@@ -12,6 +12,7 @@ UI_PURE_SRC = \
 	../src/ui/rg_ui_menu.c \
 	../src/ui/rg_ui_nav.c \
 	../src/ui/rg_ui_race_select.c \
+	../src/ui/rg_ui_shop.c \
 	../src/ui/rg_ui_text.c
 
 PURE_SRC = $(wildcard ../src/core/*.c) $(wildcard ../src/gameplay/*.c) $(UI_PURE_SRC)

@@ -86,12 +86,23 @@ static void unrelated_actions_are_ignored(void) {
     RG_CHECK_STR_EQ(rg_ui_race_select_current(&state)->id, "human");
 }
 
+static void fight_also_confirms(void) {
+    rg_ui_race_select_t state;
+
+    rg_ui_race_select_init(&state, "human");
+    RG_CHECK_EQ_INT(rg_ui_race_select_handle(&state, RG_UI_ACTION_FIGHT), RG_UI_RACE_SELECT_STAY);
+    RG_CHECK(state.modal_open);
+    RG_CHECK_EQ_INT(rg_ui_race_select_handle(&state, RG_UI_ACTION_FIGHT),
+                    RG_UI_RACE_SELECT_CONFIRM);
+}
+
 int main(void) {
     RG_RUN(init_uses_the_race_id_or_defaults);
     RG_RUN(current_tracks_the_selection);
     RG_RUN(move_clamps_to_the_list);
     RG_RUN(arrows_move_the_selection);
     RG_RUN(confirm_opens_the_card_then_starts);
+    RG_RUN(fight_also_confirms);
     RG_RUN(cancel_closes_the_card_then_goes_back);
     RG_RUN(unrelated_actions_are_ignored);
     return rg_test_report();

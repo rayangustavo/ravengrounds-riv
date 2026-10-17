@@ -26,11 +26,13 @@ typedef enum {
     RG_UI_ACTION_DOWN,
     RG_UI_ACTION_LEFT,
     RG_UI_ACTION_RIGHT,
-    RG_UI_ACTION_CONFIRM,    /* Enter / Space / gamepad A */
+    RG_UI_ACTION_CONFIRM,    /* Z / gamepad A: accept, buy, select */
     RG_UI_ACTION_CANCEL,     /* Esc / Backspace / gamepad B */
     RG_UI_ACTION_NEXT_PANEL, /* Tab / E: cycle focus forward */
-    RG_UI_ACTION_PREV_PANEL, /* Shift+Tab / Q: cycle focus back */
-    RG_UI_ACTION_SELL        /* X / Delete: the shop's sell shortcut */
+    RG_UI_ACTION_PREV_PANEL, /* Q: cycle focus back */
+    RG_UI_ACTION_SELL,       /* C / Delete: the shop's sell shortcut */
+    RG_UI_ACTION_REFRESH,    /* X: the shop's refresh shortcut */
+    RG_UI_ACTION_FIGHT       /* Enter / Space: commit, start the battle */
 } rg_ui_action_t;
 
 /* Top-level screens, mirroring the original `GamePhase` plus an end screen. */
