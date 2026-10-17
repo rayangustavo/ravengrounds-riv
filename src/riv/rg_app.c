@@ -47,6 +47,16 @@ static void rg_ui_app_enter_battle(rg_ui_app_t *app) {
     app->screen = RG_UI_SCREEN_BATTLE;
 }
 
+static void rg_ui_app_enter_class_draft(rg_ui_app_t *app) {
+    int ids[RG_UI_CLASS_DRAFT_MAX];
+    int count;
+
+    rg_ui_class_draft_init(&app->class_draft);
+    count = rg_game_run_roll_class_draft_choices(&app->run, ids, RG_UI_CLASS_DRAFT_MAX);
+    rg_ui_class_draft_set_choices(&app->class_draft, ids, count);
+    app->screen = RG_UI_SCREEN_CLASS_DRAFT;
+}
+
 static void rg_ui_app_leave_battle(rg_ui_app_t *app) {
     if (rg_battle_is_over(&app->battle)) {
         if (app->battle.outcome == RG_BATTLE_PLAYER_WON) {
@@ -60,7 +70,7 @@ static void rg_ui_app_leave_battle(rg_ui_app_t *app) {
         return;
     }
     if (rg_game_run_should_draft_class(&app->run)) {
-        app->screen = RG_UI_SCREEN_CLASS_DRAFT;
+        rg_ui_app_enter_class_draft(app);
         return;
     }
     rg_ui_app_enter_shop(app);
@@ -219,6 +229,21 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
         }
         break;
     }
+    case RG_UI_SCREEN_CLASS_DRAFT: {
+        rg_ui_class_draft_result_t result = rg_ui_class_draft_handle(&app->class_draft, action);
+
+        if (result == RG_UI_CLASS_DRAFT_PICK) {
+            rg_game_run_select_drafted_class(&app->run,
+                                             rg_ui_class_draft_selected_id(&app->class_draft));
+            rg_ui_app_enter_shop(app);
+        }
+        break;
+    }
+    case RG_UI_SCREEN_GAME_OVER:
+        if (action == RG_UI_ACTION_CONFIRM || action == RG_UI_ACTION_FIGHT) {
+            rg_ui_app_enter_menu(app, frame);
+        }
+        break;
     default:
         break;
     }
@@ -236,13 +261,13 @@ void rg_ui_app_draw(const rg_ui_app_t *app, uint64_t frame) {
         rg_ui_draw_shop(&app->shop_view, &app->run);
         break;
     case RG_UI_SCREEN_CLASS_DRAFT:
-        rg_ui_draw_placeholder("CLASS DRAFT");
+        rg_ui_draw_class_draft(&app->class_draft, &app->run);
         break;
     case RG_UI_SCREEN_BATTLE:
         rg_ui_draw_battle(&app->battle_view, &app->run, &app->battle);
         break;
     case RG_UI_SCREEN_GAME_OVER:
-        rg_ui_draw_placeholder("GAME OVER");
+        rg_ui_draw_game_over(&app->run);
         break;
     default:
         break;

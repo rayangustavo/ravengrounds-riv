@@ -469,12 +469,118 @@ void rg_ui_draw_battle(const rg_ui_battle_t *state, const rg_game_run_t *run,
     }
 }
 
-void rg_ui_draw_placeholder(const char *title) {
+/* Draws one "+= value label" line when the bonus is positive, returning the
+ * next baseline y. Mirrors the original card's "+%.f HP" formatting. */
+static int rg_ui_draw_class_bonus(int x, int y, const char *label, double value) {
+    char buf[16];
+
+    if (value <= 0.0) {
+        return y;
+    }
+    rg_ui_text_fx(buf, (int)sizeof(buf), rg_fx_from_double(value), 0);
+    riv_draw_text(riv_tprintf("+%s %s", buf, label), RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, x, y, 1,
+                  rg_ui_color(RG_UI_COLOR_TEXT));
+    return y + 8;
+}
+
+static void rg_ui_draw_class_card(const rg_ui_class_draft_t *state, const rg_game_run_t *run,
+                                  int index, int x, int y, int w, int h) {
+    const rg_class_def_t *cls;
+    rg_stat_bonus_t bonus;
+    bool selected = (index == state->selected);
+    int class_id;
+    int inner_x;
+    int ly;
+    int casts;
+
+    if (index >= state->choice_count) {
+        return;
+    }
+    class_id = state->choice_ids[index];
+    cls = run->database != NULL ? rg_database_get_class(run->database, class_id) : NULL;
+    if (cls == NULL) {
+        return;
+    }
+
+    riv_draw_rect_fill(x, y, w, h, rg_ui_color(RG_UI_COLOR_PANEL));
+    riv_draw_rect_line(x, y, w, h,
+                       rg_ui_color(selected ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_BORDER));
+    if (selected) {
+        riv_draw_rect_line(x + 1, y + 1, w - 2, h - 2, rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+    }
+
+    inner_x = x + 5;
+    riv_draw_text(cls->display_name, RIV_SPRITESHEET_FONT_5X7, RIV_CENTER, x + w / 2, y + 6, 1,
+                  rg_ui_color(selected ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_GOLD));
+
+    bonus = rg_class_get_bonus_stats(class_id);
+    ly = y + 20;
+    ly = rg_ui_draw_class_bonus(inner_x, ly, "HP", bonus.hp);
+    ly = rg_ui_draw_class_bonus(inner_x, ly, "MP", bonus.mp);
+    ly = rg_ui_draw_class_bonus(inner_x, ly, "ATK", bonus.physical_power);
+    ly = rg_ui_draw_class_bonus(inner_x, ly, "MAG", bonus.magic_power);
+    ly = rg_ui_draw_class_bonus(inner_x, ly, "DEF", bonus.armor);
+    ly = rg_ui_draw_class_bonus(inner_x, ly, "RES", bonus.magic_resistance);
+    ly = rg_ui_draw_class_bonus(inner_x, ly, "SPD", bonus.speed);
+    if (bonus.critical_chance > 0.0) {
+        char buf[16];
+
+        rg_ui_text_fx(buf, (int)sizeof(buf), rg_fx_from_double(bonus.critical_chance), 0);
+        riv_draw_text(riv_tprintf("+%s%% CRT", buf), RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, inner_x,
+                      ly, 1, rg_ui_color(RG_UI_COLOR_TEXT));
+    }
+
+    riv_draw_text("+20% EFFICACY", RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, inner_x, y + h - 18, 1,
+                  rg_ui_color(RG_UI_COLOR_GOLD));
+
+    casts = rg_game_run_class_cast_count(run, class_id);
+    if (casts > 0) {
+        riv_draw_text(riv_tprintf("USED %dx", casts), RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT,
+                      inner_x, y + h - 9, 1, rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+    } else {
+        riv_draw_text("UNUSED", RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, inner_x, y + h - 9, 1,
+                      rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    }
+}
+
+void rg_ui_draw_class_draft(const rg_ui_class_draft_t *state, const rg_game_run_t *run) {
+    bool first = (run->player.active_class_count == 0);
+    int i;
+
     rg_ui_draw_clear();
 
-    riv_draw_text(title, RIV_SPRITESHEET_FONT_5X7, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2,
-                  RG_UI_SCREEN_HEIGHT / 2 - 10, 2, rg_ui_color(RG_UI_COLOR_GOLD));
-    riv_draw_text("not implemented yet", RIV_SPRITESHEET_FONT_3X5, RIV_CENTER,
-                  RG_UI_SCREEN_WIDTH / 2, RG_UI_SCREEN_HEIGHT / 2 + 8, 1,
+    riv_draw_text(first ? "CHOOSE YOUR CLASS" : "CHOOSE YOUR SPECIALIZATION",
+                  RIV_SPRITESHEET_FONT_5X7, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2, 5, 1,
+                  rg_ui_color(RG_UI_COLOR_GOLD));
+    riv_draw_text(first ? "Channel a vocation to survive the wilds."
+                        : "Add a secondary archetype for hybrid synergy.",
+                  RIV_SPRITESHEET_FONT_3X5, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2, 16, 1,
                   rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+
+    for (i = 0; i < RG_UI_CLASS_DRAFT_MAX; i++) {
+        rg_ui_draw_class_card(state, run, i, 8 + i * 77, 24, 70, 100);
+    }
+
+    riv_draw_text("ARROWS choose   ENTER pick", RIV_SPRITESHEET_FONT_3X5, RIV_CENTER,
+                  RG_UI_SCREEN_WIDTH / 2, RG_UI_SCREEN_HEIGHT - 6, 1,
+                  rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+}
+
+void rg_ui_draw_game_over(const rg_game_run_t *run) {
+    bool completed = rg_game_run_is_completed(run);
+
+    rg_ui_draw_clear();
+
+    riv_draw_text(completed ? "RUN COMPLETE" : "GAME OVER", RIV_SPRITESHEET_FONT_5X7, RIV_CENTER,
+                  RG_UI_SCREEN_WIDTH / 2, 44, 3,
+                  rg_ui_color(completed ? RG_UI_COLOR_HP : RG_UI_COLOR_DANGER));
+
+    riv_draw_text(riv_tprintf("VICTORIES %d/%d", run->rounds_won, run->target_wins),
+                  RIV_SPRITESHEET_FONT_5X7, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2, 78, 1,
+                  rg_ui_color(RG_UI_COLOR_GOLD));
+    riv_draw_text(riv_tprintf("LIVES REMAINING %d", run->lives), RIV_SPRITESHEET_FONT_3X5,
+                  RIV_CENTER, RG_UI_SCREEN_WIDTH / 2, 92, 1, rg_ui_color(RG_UI_COLOR_TEXT));
+
+    riv_draw_text("ENTER: MAIN MENU", RIV_SPRITESHEET_FONT_3X5, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2,
+                  RG_UI_SCREEN_HEIGHT - 12, 1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
 }
