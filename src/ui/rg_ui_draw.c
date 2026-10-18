@@ -156,11 +156,43 @@ void rg_ui_draw_race_select(const rg_ui_race_select_t *state) {
  * sheet. The layout maths lives here, not in the kernel, so the reference
  * resolution stays a presentation concern (ADR-0007).
  */
-#define RG_UI_SHOP_PANEL_H 66
 #define RG_UI_SHOP_ROW_H 14
-#define RG_UI_SHOP_DESC_COLS 58 /* full-width description band, 3x5 font */
 #define RG_UI_SHOP_GEAR_COLS 14 /* max characters per equipment entry */
 #define RG_UI_SHOP_HEADER_Y 3
+
+/*
+ * Skill icons are 16x16 cells of one sheet (assets/art/skills16.png), laid out
+ * 8 columns wide to mirror the `art16_x`/`art16_y` coordinates in skills.csv.
+ * The sheet is loaded lazily on first use so a missing file degrades to the
+ * text labels instead of aborting the frame.
+ */
+#define RG_UI_SKILL_ICON_SIZE 16
+#define RG_UI_SKILL_SHEET_COLS 8
+static uint64_t s_skill_sheet;   /* 0 = not loaded yet */
+static bool s_skill_sheet_tried; /* only attempt the load once */
+
+static uint64_t rg_ui_skill_sheet(void) {
+    if (!s_skill_sheet_tried) {
+        s_skill_sheet_tried = true;
+        s_skill_sheet = riv_make_spritesheet(riv_make_image("skills16.png", -1),
+                                             RG_UI_SKILL_ICON_SIZE, RG_UI_SKILL_ICON_SIZE);
+    }
+    return s_skill_sheet;
+}
+
+/* Draws the 16x16 icon for `skill` at (x, y). No-op when the sheet is absent. */
+static void rg_ui_draw_skill_icon(const rg_skill_def_t *skill, int x, int y) {
+    uint64_t sheet = rg_ui_skill_sheet();
+    uint32_t n;
+
+    if (sheet == 0 || skill == NULL) {
+        return;
+    }
+    /* art16_x/y are pixel offsets into the sheet; convert to a cell index. */
+    n = (uint32_t)(skill->art16_x / RG_UI_SKILL_ICON_SIZE) +
+        (uint32_t)(skill->art16_y / RG_UI_SKILL_ICON_SIZE) * RG_UI_SKILL_SHEET_COLS;
+    riv_draw_sprite(n, sheet, x, y, 1, 1, 1, 1);
+}
 
 /* Shared vitals/progress header, drawn on both shop pages. */
 static void rg_ui_draw_shop_header(const rg_game_run_t *run) {
@@ -311,25 +343,63 @@ static void rg_ui_draw_shop_armor_modal(const rg_ui_shop_t *state, const rg_game
                   RG_UI_SCREEN_HEIGHT - 8, 1, rg_ui_color(RG_UI_COLOR_TEXT));
 }
 
-/* The skill market page: two columns, with the cursor's description in a
- * full-width band below so a whole skill description stays readable. */
+/* Draw a single 16x16 icon slot with cursor/highlight for the given (column,row). */
+static void rg_ui_draw_skill_icon_slot(const rg_ui_shop_t *state, const rg_skill_def_t *skill,
+                                       int column, int row, int x, int y) {
+    bool is_cursor = (state->column == column && state->row == row && !state->armor_modal);
+    bool is_held = state->holding && state->hold_column == column && state->hold_row == row;
+    uint32_t color = is_cursor ? rg_ui_color(is_held ? RG_UI_COLOR_GOLD : RG_UI_COLOR_HIGHLIGHT)
+                               : rg_ui_color(RG_UI_COLOR_BORDER);
+
+    /* Background panel. */
+    riv_draw_rect_fill(x - 1, y - 1, RG_UI_SKILL_ICON_SIZE + 2, RG_UI_SKILL_ICON_SIZE + 2,
+                       rg_ui_color(RG_UI_COLOR_PANEL));
+    riv_draw_rect_line(x - 1, y - 1, RG_UI_SKILL_ICON_SIZE + 2, RG_UI_SKILL_ICON_SIZE + 2, color);
+
+    if (skill != NULL) {
+        rg_ui_draw_skill_icon(skill, x, y);
+    } else {
+        riv_draw_rect_fill(x + RG_UI_SKILL_ICON_SIZE / 2 - 2, y + RG_UI_SKILL_ICON_SIZE / 2 - 2, 4,
+                           4, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    }
+}
+
+/* The skill market page: SHOP and ROTATION as horizontal icon rows, stacked,
+ * with the cursor's full description in the band below. */
 static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_t *run) {
     const rg_skill_def_t *cursor_skill;
     char buf[64];
-    int panel_y = 15;
-    int panel_h = 74;
-    int desc_y = panel_y + panel_h + 2;
+    int icon_x = 6;
+    int icon_y_offers = 14;
+    int icon_y_build = 14 + RG_UI_SKILL_ICON_SIZE + 10;
+    int desc_y = 14 + 2 * (RG_UI_SKILL_ICON_SIZE + 10) + 4;
+    int i;
+    int cols = RG_UI_SHOP_ROWS; /* 5 */
 
-    rg_ui_draw_shop_column(state, run, RG_UI_SHOP_COLUMN_OFFERS, 3, panel_y, 115, panel_h, "SHOP",
-                           run->shop.config != NULL ? riv_tprintf("%d SP", run->shop.skill_points)
-                                                    : NULL);
-    rg_ui_draw_shop_column(state, run, RG_UI_SHOP_COLUMN_BUILD, 122, panel_y, 115, panel_h,
-                           "ROTATION", NULL);
+    /* SHOP row label + icons. */
+    riv_draw_text("SHOP", RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, 3, 7, 1,
+                  rg_ui_color(RG_UI_COLOR_GOLD));
+    for (i = 0; i < cols; i++) {
+        const rg_skill_def_t *skill =
+            rg_ui_shop_slot_skill(&run->shop, &run->player, RG_UI_SHOP_COLUMN_OFFERS, i);
+        rg_ui_draw_skill_icon_slot(state, skill, RG_UI_SHOP_COLUMN_OFFERS, i,
+                                   icon_x + i * (RG_UI_SKILL_ICON_SIZE + 4), icon_y_offers);
+    }
+
+    /* ROTATION row label + icons. */
+    riv_draw_text("ROTATION", RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, 3,
+                  7 + (RG_UI_SKILL_ICON_SIZE + 10), 1, rg_ui_color(RG_UI_COLOR_GOLD));
+    for (i = 0; i < cols; i++) {
+        const rg_skill_def_t *skill =
+            rg_ui_shop_slot_skill(&run->shop, &run->player, RG_UI_SHOP_COLUMN_BUILD, i);
+        rg_ui_draw_skill_icon_slot(state, skill, RG_UI_SHOP_COLUMN_BUILD, i,
+                                   icon_x + i * (RG_UI_SKILL_ICON_SIZE + 4), icon_y_build);
+    }
 
     /* Full-width description of whatever the cursor is on. */
     cursor_skill = rg_ui_shop_slot_skill(&run->shop, &run->player, state->column, state->row);
-    riv_draw_rect_fill(2, desc_y, RG_UI_SCREEN_WIDTH - 4, 32, rg_ui_color(RG_UI_COLOR_PANEL));
-    riv_draw_rect_line(2, desc_y, RG_UI_SCREEN_WIDTH - 4, 32, rg_ui_color(RG_UI_COLOR_BORDER));
+    riv_draw_rect_fill(2, desc_y, RG_UI_SCREEN_WIDTH - 4, 30, rg_ui_color(RG_UI_COLOR_PANEL));
+    riv_draw_rect_line(2, desc_y, RG_UI_SCREEN_WIDTH - 4, 30, rg_ui_color(RG_UI_COLOR_BORDER));
     if (cursor_skill != NULL) {
         if (state->column == RG_UI_SHOP_COLUMN_OFFERS && run->shop.config != NULL) {
             riv_snprintf(buf, sizeof(buf), "%s  -  %d SP", cursor_skill->display_name,
@@ -339,8 +409,8 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
         }
         riv_draw_text(buf, RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, 6, desc_y + 3, 1,
                       rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
-        rg_ui_draw_wrapped(cursor_skill->description, 6, desc_y + 12, RG_UI_SHOP_DESC_COLS,
-                           desc_y + 30, rg_ui_color(RG_UI_COLOR_TEXT));
+        rg_ui_draw_wrapped(cursor_skill->description, 6, desc_y + 12, RG_UI_SHOP_GEAR_COLS * 4,
+                           desc_y + 28, rg_ui_color(RG_UI_COLOR_TEXT));
     } else {
         bool locked = (state->column == RG_UI_SHOP_COLUMN_OFFERS)
                           ? !rg_skill_shop_is_offer_slot_unlocked(&run->shop, state->row)
@@ -355,6 +425,10 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
                   RG_UI_SCREEN_HEIGHT - 5, 1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
     riv_draw_text("Q/E: GEAR", RIV_SPRITESHEET_FONT_3X5, RIV_TOPRIGHT, RG_UI_SCREEN_WIDTH - 3,
                   RG_UI_SCREEN_HEIGHT - 12, 1, rg_ui_color(RG_UI_COLOR_GOLD));
+    if (run->shop.config != NULL) {
+        riv_draw_text(riv_tprintf("%d SP", run->shop.skill_points), RIV_SPRITESHEET_FONT_3X5,
+                      RIV_TOPRIGHT, RG_UI_SCREEN_WIDTH - 3, 7, 1, rg_ui_color(RG_UI_COLOR_TEXT));
+    }
 }
 
 /* One slot in the gear sheet's equipment list. */
