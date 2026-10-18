@@ -35,6 +35,11 @@ int main(void) {
     riv->height = RG_UI_SCREEN_HEIGHT;
     riv->target_fps = RG_TARGET_FPS;
 
+    /* Declare the keys the game reads: libriv only tracks the gamepad codes by
+     * default, and an untracked keyboard key never reaches `keys[]` (see
+     * `rg_ui_app_track_keys`). */
+    rg_ui_app_track_keys();
+
     /* Failure leaves an empty database; the menu and race select do not need it,
      * and start-run is the first consumer. */
     (void)rg_database_load_from_files(&s_database, RG_DATA_CONFIG, RG_DATA_CLASSES, RG_DATA_SKILLS);

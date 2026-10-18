@@ -50,6 +50,15 @@ typedef struct {
  * `seed` becomes the run seed once a run starts. */
 void rg_ui_app_init(rg_ui_app_t *app, const rg_database_t *database, uint64_t frame, uint64_t seed);
 
+/*
+ * Declares the key codes the cartridge reads, so libriv delivers them. libriv
+ * tracks only the gamepad codes by default; a keyboard key that is not declared
+ * here is rewritten to its gamepad alias and its own `press` state stays false,
+ * which silently disables the key. Call once before the frame loop. The set is
+ * derived from the same bindings `rg_ui_app_decode_action` reads.
+ */
+void rg_ui_app_track_keys(void);
+
 /* Decodes the current frame's keyboard state into an abstract action. */
 rg_ui_action_t rg_ui_app_decode_action(void);
 

@@ -185,6 +185,12 @@ under `tests/`.
 
 - `src/core` and `src/gameplay` must **never** `#include <riv.h>` — it breaks
   native tests and the layering.
+- libriv tracks **only the gamepad key codes** by default, so a cartridge must
+  declare every key it reads in `riv->tracked_keys` (see `rg_ui_app_track_keys`).
+  An undeclared keyboard key is never written to `riv->keys`: with no gamepad
+  the emulator rewrites it to its gamepad alias, and with one attached it is
+  dropped. The symptom is a key that "does nothing" while the title's any-key
+  still fires.
 - Plain C99 only — no Godot idioms (`class_name`, `Node`, `@onready`, etc.).
 - The cartridge build is the only step that needs the SDK; never block
   pure-layer work on it.

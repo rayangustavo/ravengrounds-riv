@@ -131,42 +131,81 @@ void rg_ui_app_init(rg_ui_app_t *app, const rg_database_t *database, uint64_t fr
     rg_ui_app_enter_menu(app, frame);
 }
 
+/*
+ * The cartridge's key bindings. This table is the single source of truth for
+ * two things that must never drift apart:
+ *
+ *   - `rg_ui_app_decode_action`: the action a press produces. First match wins,
+ *     so the row order *is* the priority order.
+ *   - `rg_ui_app_track_keys`: the key codes libriv is asked to deliver.
+ *
+ * The second half is not optional. libriv tracks only the gamepad codes by
+ * default (`riv_init_input`), and with no gamepad attached the emulator
+ * rewrites an untracked keyboard key to its gamepad alias before delivery
+ * (rivemu/input.nelua) — so a key that is decoded but not tracked is never
+ * pressed. The `RIV_GAMEPAD_*` rows are what those aliases decode as when a
+ * real gamepad is connected.
+ */
+typedef struct {
+    int key;
+    rg_ui_action_t action;
+} rg_key_binding_t;
+
+static const rg_key_binding_t RG_KEY_BINDINGS[] = {
+    /* Directions, with the keyboard aliases the original also accepts. */
+    {RIV_KEYCODE_UP, RG_UI_ACTION_UP},
+    {RIV_KEYCODE_W, RG_UI_ACTION_UP},
+    {RIV_GAMEPAD_UP, RG_UI_ACTION_UP},
+    {RIV_KEYCODE_DOWN, RG_UI_ACTION_DOWN},
+    {RIV_KEYCODE_S, RG_UI_ACTION_DOWN},
+    {RIV_GAMEPAD_DOWN, RG_UI_ACTION_DOWN},
+    {RIV_KEYCODE_LEFT, RG_UI_ACTION_LEFT},
+    {RIV_KEYCODE_A, RG_UI_ACTION_LEFT},
+    {RIV_GAMEPAD_LEFT, RG_UI_ACTION_LEFT},
+    {RIV_KEYCODE_RIGHT, RG_UI_ACTION_RIGHT},
+    {RIV_KEYCODE_D, RG_UI_ACTION_RIGHT},
+    {RIV_GAMEPAD_RIGHT, RG_UI_ACTION_RIGHT},
+    /* Commit: start the battle, accept the round. */
+    {RIV_KEYCODE_ENTER, RG_UI_ACTION_FIGHT},
+    {RIV_KEYCODE_KP_ENTER, RG_UI_ACTION_FIGHT},
+    {RIV_KEYCODE_SPACE, RG_UI_ACTION_FIGHT},
+    {RIV_GAMEPAD_START, RG_UI_ACTION_FIGHT},
+    /* Accept: buy, pick up, select. */
+    {RIV_KEYCODE_Z, RG_UI_ACTION_CONFIRM},
+    {RIV_GAMEPAD_A1, RG_UI_ACTION_CONFIRM},
+    /* Back out. */
+    {RIV_KEYCODE_ESCAPE, RG_UI_ACTION_CANCEL},
+    {RIV_KEYCODE_BACKSPACE, RG_UI_ACTION_CANCEL},
+    {RIV_GAMEPAD_A2, RG_UI_ACTION_CANCEL},
+    /* Panel focus (race select). */
+    {RIV_KEYCODE_TAB, RG_UI_ACTION_NEXT_PANEL},
+    {RIV_KEYCODE_E, RG_UI_ACTION_NEXT_PANEL},
+    {RIV_KEYCODE_Q, RG_UI_ACTION_PREV_PANEL},
+    /* Shop shortcuts. */
+    {RIV_KEYCODE_X, RG_UI_ACTION_REFRESH},
+    {RIV_KEYCODE_C, RG_UI_ACTION_SELL},
+    {RIV_KEYCODE_DELETE, RG_UI_ACTION_SELL},
+};
+
+#define RG_KEY_BINDING_COUNT ((int)(sizeof(RG_KEY_BINDINGS) / sizeof(RG_KEY_BINDINGS[0])))
+
 rg_ui_action_t rg_ui_app_decode_action(void) {
-    if (riv->keys[RIV_KEYCODE_UP].press || riv->keys[RIV_KEYCODE_W].press) {
-        return RG_UI_ACTION_UP;
-    }
-    if (riv->keys[RIV_KEYCODE_DOWN].press || riv->keys[RIV_KEYCODE_S].press) {
-        return RG_UI_ACTION_DOWN;
-    }
-    if (riv->keys[RIV_KEYCODE_LEFT].press || riv->keys[RIV_KEYCODE_A].press) {
-        return RG_UI_ACTION_LEFT;
-    }
-    if (riv->keys[RIV_KEYCODE_RIGHT].press || riv->keys[RIV_KEYCODE_D].press) {
-        return RG_UI_ACTION_RIGHT;
-    }
-    if (riv->keys[RIV_KEYCODE_ENTER].press || riv->keys[RIV_KEYCODE_KP_ENTER].press ||
-        riv->keys[RIV_KEYCODE_SPACE].press) {
-        return RG_UI_ACTION_FIGHT;
-    }
-    if (riv->keys[RIV_KEYCODE_Z].press) {
-        return RG_UI_ACTION_CONFIRM;
-    }
-    if (riv->keys[RIV_KEYCODE_ESCAPE].press || riv->keys[RIV_KEYCODE_BACKSPACE].press) {
-        return RG_UI_ACTION_CANCEL;
-    }
-    if (riv->keys[RIV_KEYCODE_TAB].press || riv->keys[RIV_KEYCODE_E].press) {
-        return RG_UI_ACTION_NEXT_PANEL;
-    }
-    if (riv->keys[RIV_KEYCODE_Q].press) {
-        return RG_UI_ACTION_PREV_PANEL;
-    }
-    if (riv->keys[RIV_KEYCODE_X].press) {
-        return RG_UI_ACTION_REFRESH;
-    }
-    if (riv->keys[RIV_KEYCODE_C].press || riv->keys[RIV_KEYCODE_DELETE].press) {
-        return RG_UI_ACTION_SELL;
+    int i;
+
+    for (i = 0; i < RG_KEY_BINDING_COUNT; i++) {
+        if (riv->keys[RG_KEY_BINDINGS[i].key].press) {
+            return RG_KEY_BINDINGS[i].action;
+        }
     }
     return RG_UI_ACTION_NONE;
+}
+
+void rg_ui_app_track_keys(void) {
+    int i;
+
+    for (i = 0; i < RG_KEY_BINDING_COUNT; i++) {
+        riv->tracked_keys[RG_KEY_BINDINGS[i].key] = true;
+    }
 }
 
 /* The title screen starts on *any* key, as the original does. */
