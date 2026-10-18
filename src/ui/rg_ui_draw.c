@@ -2,6 +2,7 @@
 
 #include <riv.h>
 
+#include <stdio.h>
 #include <string.h>
 
 #include "core/rg_version.h"
@@ -409,8 +410,37 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
         }
         riv_draw_text(buf, RIV_SPRITESHEET_FONT_3X5, RIV_TOPLEFT, 6, desc_y + 3, 1,
                       rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
-        rg_ui_draw_wrapped(cursor_skill->description, 6, desc_y + 12, RG_UI_SHOP_GEAR_COLS * 4,
-                           desc_y + 28, rg_ui_color(RG_UI_COLOR_TEXT));
+
+        {
+            char full[192];
+            size_t flen = 0;
+            full[0] = '\0';
+            flen = (size_t)snprintf(full, sizeof(full), "%s", cursor_skill->description);
+            if (cursor_skill->effect_count > 0 && flen < sizeof(full)-4) {
+                int k;
+                full[flen++] = ' ';
+                full[flen++] = ' '; full[flen++] = '-'; full[flen++] = ' '; full[flen] = '\0';
+                for (k = 0; k < cursor_skill->effect_count && flen < sizeof(full)-32; k++) {
+                    const rg_skill_effect_t *e = &cursor_skill->effects[k];
+                    int wrote;
+                    if (k > 0 && flen < sizeof(full)-8) {
+                        full[flen++] = ' '; full[flen++] = '/'; full[flen++] = ' ';
+                        full[flen] = '\0';
+                    }
+                    if (e->target_self) {
+                        wrote = snprintf(full + flen, sizeof(full) - flen, "+%.0f %s",
+                                         e->amount, e->effect_type);
+                    } else {
+                        wrote = snprintf(full + flen, sizeof(full) - flen, "%s %.0f tgt",
+                                         e->effect_type, e->amount);
+                    }
+                    if (wrote < 0) break;
+                    flen += (size_t)wrote;
+                }
+            }
+            rg_ui_draw_wrapped(full, 6, desc_y + 12, RG_UI_SHOP_GEAR_COLS * 4,
+                               desc_y + 28, rg_ui_color(RG_UI_COLOR_TEXT));
+        }
     } else {
         bool locked = (state->column == RG_UI_SHOP_COLUMN_OFFERS)
                           ? !rg_skill_shop_is_offer_slot_unlocked(&run->shop, state->row)
