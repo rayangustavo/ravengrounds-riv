@@ -55,8 +55,10 @@ static void init_defaults(void) {
     rg_ui_shop_t state;
 
     rg_ui_shop_init(&state);
+    RG_CHECK_EQ_INT(state.page, RG_UI_SHOP_PAGE_SKILLS);
     RG_CHECK_EQ_INT(state.column, RG_UI_SHOP_COLUMN_OFFERS);
     RG_CHECK_EQ_INT(state.row, 0);
+    RG_CHECK_EQ_INT(state.gear_row, 0);
     RG_CHECK(!state.holding);
     RG_CHECK(!state.armor_modal);
     RG_CHECK_EQ_INT(state.armor_index, 0);
@@ -86,6 +88,59 @@ static void cursor_clamps_and_toggles(void) {
     RG_CHECK_EQ_INT(state.column, RG_UI_SHOP_COLUMN_OFFERS);
     rg_ui_shop_handle(&state, RG_UI_ACTION_DOWN, &f.shop, &f.player);
     RG_CHECK_EQ_INT(state.column, RG_UI_SHOP_COLUMN_BUILD);
+}
+
+static void page_toggle_switches_between_skills_and_gear(void) {
+    rg_shop_fixture_t f;
+    rg_ui_shop_t state;
+
+    fixture_init(&f, true);
+    rg_ui_shop_init(&state);
+
+    /* NEXT_PANEL enters the gear page and the skills cursor is untouched. */
+    RG_CHECK_EQ_INT(rg_ui_shop_handle(&state, RG_UI_ACTION_NEXT_PANEL, &f.shop, &f.player).kind,
+                    RG_UI_SHOP_COMMAND_NONE);
+    RG_CHECK_EQ_INT(state.page, RG_UI_SHOP_PAGE_GEAR);
+
+    /* The gear cursor moves independently of the skills cursor. */
+    state.row = 3;
+    rg_ui_shop_handle(&state, RG_UI_ACTION_DOWN, &f.shop, &f.player);
+    RG_CHECK_EQ_INT(state.gear_row, 1);
+    RG_CHECK_EQ_INT(state.row, 3);
+
+    /* PREV_PANEL returns to the skills page. */
+    rg_ui_shop_handle(&state, RG_UI_ACTION_PREV_PANEL, &f.shop, &f.player);
+    RG_CHECK_EQ_INT(state.page, RG_UI_SHOP_PAGE_SKILLS);
+}
+
+static void gear_cursor_clamps_and_fight_still_works(void) {
+    rg_shop_fixture_t f;
+    rg_ui_shop_t state;
+    int i;
+
+    fixture_init(&f, true);
+    rg_ui_shop_init(&state);
+    rg_ui_shop_handle(&state, RG_UI_ACTION_NEXT_PANEL, &f.shop, &f.player);
+
+    for (i = 0; i < 10; i++) {
+        rg_ui_shop_handle(&state, RG_UI_ACTION_DOWN, &f.shop, &f.player);
+    }
+    RG_CHECK_EQ_INT(state.gear_row, RG_PLAYER_EQUIPMENT_SLOTS - 1);
+
+    for (i = 0; i < 10; i++) {
+        rg_ui_shop_handle(&state, RG_UI_ACTION_UP, &f.shop, &f.player);
+    }
+    RG_CHECK_EQ_INT(state.gear_row, 0);
+
+    /* Market actions are inert on the gear page, but ENTER still starts a fight. */
+    RG_CHECK_EQ_INT(rg_ui_shop_handle(&state, RG_UI_ACTION_CONFIRM, &f.shop, &f.player).kind,
+                    RG_UI_SHOP_COMMAND_NONE);
+    RG_CHECK_EQ_INT(rg_ui_shop_handle(&state, RG_UI_ACTION_SELL, &f.shop, &f.player).kind,
+                    RG_UI_SHOP_COMMAND_NONE);
+    RG_CHECK_EQ_INT(rg_ui_shop_handle(&state, RG_UI_ACTION_REFRESH, &f.shop, &f.player).kind,
+                    RG_UI_SHOP_COMMAND_NONE);
+    RG_CHECK_EQ_INT(rg_ui_shop_handle(&state, RG_UI_ACTION_FIGHT, &f.shop, &f.player).kind,
+                    RG_UI_SHOP_COMMAND_FIGHT);
 }
 
 static void confirm_on_empty_or_locked_does_not_hold(void) {
@@ -292,9 +347,37 @@ static void slot_skill_lookup_is_bounds_checked(void) {
                     1);
 }
 
+static void equip_line_formats_slot_and_item(void) {
+    rg_armor_t item;
+    char buf[48];
+
+    memset(&item, 0, sizeof(item));
+    strcpy(item.display_name, "Iron helm");
+
+    RG_CHECK_STR_EQ(rg_ui_shop_slot_abbrev(RG_ARMOR_SLOT_HELMET), "HLM");
+    RG_CHECK_STR_EQ(rg_ui_shop_slot_abbrev(RG_ARMOR_SLOT_CHEST), "CHS");
+    RG_CHECK_STR_EQ(rg_ui_shop_slot_abbrev(RG_ARMOR_SLOT_LEGS), "LEG");
+    RG_CHECK_STR_EQ(rg_ui_shop_slot_abbrev(RG_ARMOR_SLOT_BOOTS), "BOT");
+    RG_CHECK_STR_EQ(rg_ui_shop_slot_abbrev(RG_ARMOR_SLOT_WEAPON1), "W1");
+    RG_CHECK_STR_EQ(rg_ui_shop_slot_abbrev(RG_ARMOR_SLOT_WEAPON2), "W2");
+
+    rg_ui_shop_format_equip(buf, (int)sizeof(buf), RG_ARMOR_SLOT_HELMET, &item);
+    RG_CHECK_STR_EQ(buf, "HLM Iron helm");
+
+    rg_ui_shop_format_equip(buf, (int)sizeof(buf), RG_ARMOR_SLOT_WEAPON2, NULL);
+    RG_CHECK_STR_EQ(buf, "W2 -");
+
+    /* A truncated buffer still NUL-terminates and reports the full length. */
+    RG_CHECK_EQ_INT(rg_ui_shop_format_equip(buf, 4, RG_ARMOR_SLOT_HELMET, &item), 13);
+    RG_CHECK_STR_EQ(buf, "HLM");
+    RG_CHECK_EQ_INT(rg_ui_shop_format_equip(buf, 0, RG_ARMOR_SLOT_HELMET, &item), 0);
+}
+
 int main(void) {
     RG_RUN(init_defaults);
     RG_RUN(cursor_clamps_and_toggles);
+    RG_RUN(page_toggle_switches_between_skills_and_gear);
+    RG_RUN(gear_cursor_clamps_and_fight_still_works);
     RG_RUN(confirm_on_empty_or_locked_does_not_hold);
     RG_RUN(hold_offer_then_place_emits_buy);
     RG_RUN(same_cell_release_emits_nothing);
@@ -304,5 +387,6 @@ int main(void) {
     RG_RUN(refresh_and_fight_emit_commands);
     RG_RUN(armor_modal_selects_an_index);
     RG_RUN(slot_skill_lookup_is_bounds_checked);
+    RG_RUN(equip_line_formats_slot_and_item);
     return rg_test_report();
 }

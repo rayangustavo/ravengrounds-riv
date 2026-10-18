@@ -192,10 +192,12 @@ static const rg_key_binding_t RG_KEY_BINDINGS[] = {
     {RIV_KEYCODE_ESCAPE, RG_UI_ACTION_CANCEL},
     {RIV_KEYCODE_BACKSPACE, RG_UI_ACTION_CANCEL},
     {RIV_GAMEPAD_A2, RG_UI_ACTION_CANCEL},
-    /* Panel focus (race select). */
+    /* Panel focus (race select) and the shop's page toggle. */
     {RIV_KEYCODE_TAB, RG_UI_ACTION_NEXT_PANEL},
     {RIV_KEYCODE_E, RG_UI_ACTION_NEXT_PANEL},
     {RIV_KEYCODE_Q, RG_UI_ACTION_PREV_PANEL},
+    {RIV_GAMEPAD_L1, RG_UI_ACTION_PREV_PANEL},
+    {RIV_GAMEPAD_R1, RG_UI_ACTION_NEXT_PANEL},
     /* Shop shortcuts. */
     {RIV_KEYCODE_X, RG_UI_ACTION_REFRESH},
     {RIV_KEYCODE_C, RG_UI_ACTION_SELL},

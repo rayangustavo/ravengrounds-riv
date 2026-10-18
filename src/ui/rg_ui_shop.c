@@ -1,6 +1,9 @@
 #include "ui/rg_ui_shop.h"
 
+#include <stdio.h>
+
 void rg_ui_shop_init(rg_ui_shop_t *state) {
+    state->page = RG_UI_SHOP_PAGE_SKILLS;
     state->column = RG_UI_SHOP_COLUMN_OFFERS;
     state->row = 0;
     state->holding = false;
@@ -8,6 +11,7 @@ void rg_ui_shop_init(rg_ui_shop_t *state) {
     state->hold_row = 0;
     state->armor_modal = false;
     state->armor_index = 0;
+    state->gear_row = 0;
 }
 
 const rg_skill_def_t *rg_ui_shop_slot_skill(const rg_skill_shop_t *shop, const rg_player_t *player,
@@ -28,6 +32,9 @@ const rg_skill_def_t *rg_ui_shop_slot_skill(const rg_skill_shop_t *shop, const r
 }
 
 void rg_ui_shop_open_armor_modal(rg_ui_shop_t *state) {
+    /* The reward belongs to the market flow: show it over the skills page even
+     * if a merge were ever procced while the gear sheet is open. */
+    state->page = RG_UI_SHOP_PAGE_SKILLS;
     state->armor_modal = true;
     state->armor_index = 0;
     state->holding = false;
@@ -60,12 +67,54 @@ static rg_ui_shop_command_t rg_ui_shop_handle_armor(rg_ui_shop_t *state, rg_ui_a
     return command;
 }
 
+/* The gear page is a sheet, not a market: it only moves its own cursor (and
+ * still honours the fight shortcut, so ENTER works on either page). */
+static rg_ui_shop_command_t rg_ui_shop_handle_gear(rg_ui_shop_t *state, rg_ui_action_t action) {
+    rg_ui_shop_command_t command = {RG_UI_SHOP_COMMAND_NONE, -1, -1};
+
+    switch (action) {
+    case RG_UI_ACTION_UP:
+    case RG_UI_ACTION_LEFT:
+        if (state->gear_row > 0) {
+            state->gear_row--;
+        }
+        break;
+    case RG_UI_ACTION_DOWN:
+    case RG_UI_ACTION_RIGHT:
+        if (state->gear_row < RG_ARMOR_SLOT_COUNT - 1) {
+            state->gear_row++;
+        }
+        break;
+    case RG_UI_ACTION_FIGHT:
+        command.kind = RG_UI_SHOP_COMMAND_FIGHT;
+        break;
+    default:
+        break;
+    }
+    return command;
+}
+
 rg_ui_shop_command_t rg_ui_shop_handle(rg_ui_shop_t *state, rg_ui_action_t action,
                                        const rg_skill_shop_t *shop, const rg_player_t *player) {
     rg_ui_shop_command_t command = {RG_UI_SHOP_COMMAND_NONE, -1, -1};
 
     if (state->armor_modal) {
         return rg_ui_shop_handle_armor(state, action);
+    }
+
+    switch (action) {
+    case RG_UI_ACTION_NEXT_PANEL:
+        state->page = RG_UI_SHOP_PAGE_GEAR;
+        return command;
+    case RG_UI_ACTION_PREV_PANEL:
+        state->page = RG_UI_SHOP_PAGE_SKILLS;
+        return command;
+    default:
+        break;
+    }
+
+    if (state->page == RG_UI_SHOP_PAGE_GEAR) {
+        return rg_ui_shop_handle_gear(state, action);
     }
 
     switch (action) {
@@ -132,4 +181,31 @@ rg_ui_shop_command_t rg_ui_shop_handle(rg_ui_shop_t *state, rg_ui_action_t actio
     }
 
     return command;
+}
+
+const char *rg_ui_shop_slot_abbrev(rg_armor_slot_t slot) {
+    switch (slot) {
+    case RG_ARMOR_SLOT_HELMET:
+        return "HLM";
+    case RG_ARMOR_SLOT_CHEST:
+        return "CHS";
+    case RG_ARMOR_SLOT_LEGS:
+        return "LEG";
+    case RG_ARMOR_SLOT_BOOTS:
+        return "BOT";
+    case RG_ARMOR_SLOT_WEAPON1:
+        return "W1";
+    case RG_ARMOR_SLOT_WEAPON2:
+        return "W2";
+    default:
+        return "?";
+    }
+}
+
+int rg_ui_shop_format_equip(char *buf, int size, rg_armor_slot_t slot, const rg_armor_t *item) {
+    if (size <= 0) {
+        return 0;
+    }
+    return snprintf(buf, (size_t)size, "%s %s", rg_ui_shop_slot_abbrev(slot),
+                    item != NULL ? item->display_name : "-");
 }
