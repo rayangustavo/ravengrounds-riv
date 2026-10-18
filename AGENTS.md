@@ -191,6 +191,16 @@ under `tests/`.
   the emulator rewrites it to its gamepad alias, and with one attached it is
   dropped. The symptom is a key that "does nothing" while the title's any-key
   still fires.
+- **Balance data in the cartridge:** `riv-mksqfs` *strips host directories* while
+  packing, so the CSVs land at the cartridge root (`/cartridge/*.csv`) even
+  though the repo keeps them under `assets/data/`, and the executable runs with
+  the cartridge as its working directory. It also *preserves host permissions*
+  and the cartridge runs unprivileged, so a mode-restricted source file (e.g.
+  `0600`, which a host `umask 077` produces) stays unreadable inside the image —
+  the Makefile normalises the modes before packing for exactly this reason. A
+  load failure is **silent**: `rg_database` substitutes built-in fallback classes
+  and no skills, so the symptom is an empty shop and a skill-less run, not an
+  error.
 - Plain C99 only — no Godot idioms (`class_name`, `Node`, `@onready`, etc.).
 - The cartridge build is the only step that needs the SDK; never block
   pure-layer work on it.

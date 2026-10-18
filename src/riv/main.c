@@ -15,9 +15,15 @@
 
 #define RG_TARGET_FPS 60
 
-static const char *RG_DATA_CONFIG = "assets/data/game_config.csv";
-static const char *RG_DATA_CLASSES = "assets/data/classes.csv";
-static const char *RG_DATA_SKILLS = "assets/data/skills.csv";
+/*
+ * Balance data, by basename. The cartridge root is flat: `riv-mksqfs` strips the
+ * host directories while packing (see the Makefile), so these files live at the
+ * cartridge root even though the repository keeps them under `assets/data/`.
+ * The cartridge process runs with the cartridge as its working directory.
+ */
+static const char *RG_DATA_CONFIG = "game_config.csv";
+static const char *RG_DATA_CLASSES = "classes.csv";
+static const char *RG_DATA_SKILLS = "skills.csv";
 
 static rg_database_t s_database;
 

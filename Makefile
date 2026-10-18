@@ -47,8 +47,14 @@ $(ELF): $(SOURCES)
 # be executable: a data file carrying the exec bit (e.g. one copied from a
 # Windows mount) would be executed as a shell script instead, and the cartridge
 # would exit with status 127 before reaching the menu.
+#
+# Data files must also be *readable* by every user: the cartridge runs under an
+# unprivileged sandbox user, so a mode-restricted file (e.g. 0600, which a host
+# `umask 077` produces) stays unreadable inside the image and the game silently
+# loads an empty database. Normalise both bits before packing.
 $(CART): $(ELF) $(DATA_FILES)
 	chmod a-x $(DATA_FILES)
+	chmod a+rX $(DATA_FILES)
 	$(RIVEMU_EXEC) "riv-mksqfs $(DATA_FILES) $< $@"
 
 run: $(CART)
