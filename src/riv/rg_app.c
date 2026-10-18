@@ -17,6 +17,13 @@ static void rg_ui_app_enter_menu(rg_ui_app_t *app, uint64_t frame) {
     rg_ui_menu_init(&app->menu, frame);
 }
 
+/* Rolls the armour reward and opens its draft modal, matching the original's
+ * `generate_armor_reward` + `_open_armor_modal` pair. */
+static void rg_ui_app_grant_armor_reward(rg_ui_app_t *app) {
+    rg_game_run_generate_armor_reward(&app->run);
+    rg_ui_shop_open_armor_modal(&app->shop_view);
+}
+
 /* Runs the shop's automatic 3-into-1 merge. A merge immediately rolls the
  * armour reward and opens its modal, matching the original's `_check_skill_merge`
  * plus `_open_armor_modal` pair. */
@@ -28,8 +35,7 @@ static void rg_ui_app_shop_check_merge(rg_ui_app_t *app) {
     }
     merge = rg_skill_shop_check_and_execute_merge(&app->run.shop);
     if (merge.merged) {
-        rg_game_run_generate_armor_reward(&app->run);
-        rg_ui_shop_open_armor_modal(&app->shop_view);
+        rg_ui_app_grant_armor_reward(app);
     }
 }
 
@@ -80,9 +86,18 @@ static void rg_ui_app_apply_shop_command(rg_ui_app_t *app, const rg_ui_shop_comm
     rg_skill_shop_t *shop = &app->run.shop;
 
     switch (command->kind) {
-    case RG_UI_SHOP_COMMAND_BUY:
-        (void)rg_skill_shop_buy(shop, command->src_row, command->dst_row);
+    case RG_UI_SHOP_COMMAND_BUY: {
+        /* Buying a third matching copy merges inside `rg_skill_shop_buy`
+         * (`buy_and_upgrade`), consuming the trio before the passive swap sweep
+         * below could ever see it, so the armour reward has to proc here. The
+         * original does exactly this on its own buy paths (shop.gd:1500,
+         * shop.gd:1820), not only in `_check_skill_merge`. */
+        bool merges = rg_skill_shop_can_upgrade_with_offer(shop, command->src_row);
+        if (rg_skill_shop_buy(shop, command->src_row, command->dst_row) && merges) {
+            rg_ui_app_grant_armor_reward(app);
+        }
         break;
+    }
     case RG_UI_SHOP_COMMAND_SELL:
         (void)rg_skill_shop_sell(shop, command->src_row);
         break;
