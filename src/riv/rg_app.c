@@ -7,6 +7,7 @@
 #include <riv.h>
 
 #include "core/rg_outcard.h"
+#include "riv/rg_audio.h"
 #include "ui/rg_ui_draw.h"
 
 /* The build phase this cartridge reports in its output card (see ADR-0004). */
@@ -311,6 +312,7 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
     switch (app->screen) {
     case RG_UI_SCREEN_MENU:
         if (!locked && (rg_ui_menu_handle(&app->menu, action) || rg_ui_any_key_pressed())) {
+            rg_audio_play(RG_SFX_CONFIRM);
             rg_ui_app_set_screen(app, RG_UI_SCREEN_RACE_SELECT);
             rg_ui_race_select_init(&app->race_select, "human");
         }
@@ -323,8 +325,10 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
         rg_ui_race_select_note_action(&app->race_select, previous_index, previous_open, frame);
         if (result == RG_UI_RACE_SELECT_CONFIRM) {
             const rg_race_def_t *race = rg_ui_race_select_current(&app->race_select);
+            rg_audio_play(RG_SFX_CONFIRM);
             rg_ui_app_start_run(app, race ? race->id : "human");
         } else if (result == RG_UI_RACE_SELECT_BACK) {
+            rg_audio_play(RG_SFX_CANCEL);
             rg_ui_app_enter_menu(app, frame);
         }
         break;
@@ -340,6 +344,26 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
         rg_ui_shop_note_move(&app->shop_view, before, frame);
         rg_ui_shop_note_action(&app->shop_view, command, frame);
         rg_ui_shop_animate(&app->shop_view, &app->run.shop, frame);
+        /* Play SFX before applying side effects that might change screen. */
+        switch (command.kind) {
+        case RG_UI_SHOP_COMMAND_BUY:
+            rg_audio_play(RG_SFX_BUY);
+            break;
+        case RG_UI_SHOP_COMMAND_SELL:
+            rg_audio_play(RG_SFX_SELL);
+            break;
+        case RG_UI_SHOP_COMMAND_REFRESH:
+            rg_audio_play(RG_SFX_REFRESH);
+            break;
+        case RG_UI_SHOP_COMMAND_CONFIRM_ARMOR:
+            rg_audio_play(RG_SFX_CONFIRM);
+            break;
+        case RG_UI_SHOP_COMMAND_FIGHT:
+            rg_audio_play(RG_SFX_FIGHT);
+            break;
+        default:
+            break;
+        }
         rg_ui_app_apply_shop_command(app, &command);
         if (command.kind != RG_UI_SHOP_COMMAND_FIGHT &&
             command.kind != RG_UI_SHOP_COMMAND_CONFIRM_ARMOR) {
@@ -361,6 +385,13 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
             }
             rg_ui_battle_record(&app->battle_view, &result, rg_battle_is_over(&app->battle), frame);
         } else if (command.kind == RG_UI_BATTLE_COMMAND_CONTINUE) {
+            if (app->battle.outcome == RG_BATTLE_PLAYER_WON) {
+                rg_audio_play(RG_SFX_VICTORY);
+            } else if (app->battle.outcome == RG_BATTLE_ENEMY_WON) {
+                rg_audio_play(RG_SFX_DEFEAT);
+            } else {
+                rg_audio_play(RG_SFX_CONFIRM);
+            }
             rg_ui_app_leave_battle(app);
         }
         rg_ui_battle_animate(&app->battle_view, &app->battle, frame);
@@ -372,6 +403,7 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
 
         rg_ui_class_draft_note_action(&app->class_draft, previous_selected, result, frame);
         if (result == RG_UI_CLASS_DRAFT_PICK) {
+            rg_audio_play(RG_SFX_CONFIRM);
             rg_game_run_select_drafted_class(&app->run,
                                              rg_ui_class_draft_selected_id(&app->class_draft));
             rg_ui_app_enter_shop(app);
@@ -380,6 +412,7 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
     }
     case RG_UI_SCREEN_GAME_OVER:
         if (!locked && (action == RG_UI_ACTION_CONFIRM || action == RG_UI_ACTION_FIGHT)) {
+            rg_audio_play(RG_SFX_CONFIRM);
             rg_ui_app_enter_menu(app, frame);
         }
         break;

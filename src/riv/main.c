@@ -11,6 +11,7 @@
 #include "core/rg_database.h"
 #include "core/rg_run_seed.h"
 #include "riv/rg_app.h"
+#include "riv/rg_audio.h"
 #include "ui/rg_ui.h"
 
 #define RG_TARGET_FPS 60
