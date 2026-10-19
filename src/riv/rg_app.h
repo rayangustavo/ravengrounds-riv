@@ -7,6 +7,7 @@
 #include "core/rg_database.h"
 #include "gameplay/rg_battle.h"
 #include "gameplay/rg_game_run.h"
+#include "riv/rg_music.h"
 #include "ui/rg_ui.h"
 #include "ui/rg_ui_battle.h"
 #include "ui/rg_ui_class_draft.h"
@@ -51,6 +52,14 @@ typedef struct {
     rg_ui_screen_t prev_screen;
     uint64_t screen_frame;
     uint64_t input_lock_until;
+
+    /* Deterministic music state */
+    rg_music_state_t music;
+    int last_player_hp;
+    int last_enemy_hp;
+    bool low_hp_warned;
+    uint64_t last_nav_frame;
+    int nav_step;
 
     /* External run seed, read from the RIV input card at startup. It is the
      * only part of a run that cannot be re-derived from the replay itself, so

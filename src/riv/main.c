@@ -12,6 +12,7 @@
 #include "core/rg_run_seed.h"
 #include "riv/rg_app.h"
 #include "riv/rg_audio.h"
+#include "riv/rg_music.h"
 #include "ui/rg_ui.h"
 
 #define RG_TARGET_FPS 60
@@ -135,6 +136,7 @@ int main(void) {
 
         rg_ui_app_update(&app, action, riv->frame);
         rg_ui_app_draw(&app, riv->frame);
+        rg_music_tick(&app.music, app.frame);
         rg_write_outcard(&app);
     } while (riv_present());
 

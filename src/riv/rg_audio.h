@@ -27,6 +27,34 @@ typedef enum {
     RG_SFX_MISS,        /* a turn resolved with no damage */
     RG_SFX_VICTORY,     /* battle won: short fanfare */
     RG_SFX_DEFEAT,      /* battle lost */
+    /* UI novos */
+    RG_SFX_NAV,
+    RG_SFX_PANEL,
+    RG_SFX_START,
+    RG_SFX_SWAP,
+    RG_SFX_ARMOR_EQUIP,
+    RG_SFX_MODAL_OPEN,
+    RG_SFX_MODAL_CLOSE,
+    RG_SFX_INSPECT_TOGGLE,
+    RG_SFX_MERGE,
+    RG_SFX_INVALID,
+    RG_SFX_TRANSITION,
+    RG_SFX_GAMEOVER_ENTER,
+    /* battle novos */
+    RG_SFX_BATTLE_START,
+    RG_SFX_TURN_EXEC,
+    RG_SFX_CAST_PHYS,
+    RG_SFX_CAST_MAGIC,
+    RG_SFX_CAST_BURN,
+    RG_SFX_CAST_BLEED,
+    RG_SFX_CAST_POISON,
+    RG_SFX_CAST_BUFF,
+    RG_SFX_CAST_DEBUFF,
+    RG_SFX_HIT_CRIT,
+    RG_SFX_BLOCK,
+    RG_SFX_STATUS_APPLY,
+    RG_SFX_UNIT_DEATH,
+    RG_SFX_LOW_HP,
     RG_SFX_COUNT
 } rg_sfx_t;
 

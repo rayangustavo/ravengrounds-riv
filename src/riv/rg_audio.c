@@ -95,20 +95,138 @@ static const rg_sfx_note_t RG_SFX_DEFEAT_NOTES[] = {
     {RIV_WAVEFORM_SQUARE, 0.220f, 0.008f, 0.280f, 0.220f, 196.0f, 131.0f, 0.28f, 0.50f},
 };
 
+/* UI novos */
+static const rg_sfx_note_t RG_SFX_NAV_NOTES[] = {
+    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.025f, 0.020f, 460.0f, 480.0f, 0.18f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_PANEL_NOTES[] = {
+    {RIV_WAVEFORM_SQUARE, 0.000f, 0.002f, 0.030f, 0.020f, 450.0f, 520.0f, 0.18f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_START_NOTES[] = {
+    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.030f, 0.020f, 660.0f, 780.0f, 0.22f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_SWAP_NOTES[] = {
+    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.025f, 0.015f, 420.0f, 440.0f, 0.16f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_ARMOR_EQUIP_NOTES[] = {
+    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.030f, 0.020f, 550.0f, 600.0f, 0.20f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_MODAL_OPEN_NOTES[] = {
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.035f, 0.020f, 700.0f, 400.0f, 0.16f, 0.5f},
+    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.030f, 0.020f, 260.0f, 300.0f, 0.14f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_MODAL_CLOSE_NOTES[] = {
+    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.025f, 0.015f, 300.0f, 260.0f, 0.14f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_INSPECT_TOGGLE_NOTES[] = {
+    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.020f, 0.015f, 380.0f, 390.0f, 0.12f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_MERGE_NOTES[] = {
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.003f, 0.050f, 0.035f, 330.0f, 370.0f, 0.16f, 0.5f},
+};
+static const rg_sfx_note_t RG_SFX_INVALID_NOTES[] = {
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.020f, 0.010f, 900.0f, 700.0f, 0.16f, 0.5f},
+};
+static const rg_sfx_note_t RG_SFX_TRANSITION_NOTES[] = {
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.020f, 0.010f, 1000.0f, 500.0f, 0.10f, 0.5f},
+};
+static const rg_sfx_note_t RG_SFX_GAMEOVER_ENTER_NOTES[] = {
+    {RIV_WAVEFORM_SAWTOOTH, 0.000f, 0.008f, 0.15f, 0.12f, 220.0f, 110.0f, 0.16f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.008f, 0.16f, 0.12f, 500.0f, 300.0f, 0.10f, 0.5f},
+};
+
+/* battle novos */
+static const rg_sfx_note_t RG_SFX_BATTLE_START_NOTES[] = {
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.060f, 0.030f, 1200.0f, 500.0f, 0.20f, 0.5f},
+    {RIV_WAVEFORM_SQUARE, 0.000f, 0.004f, 0.070f, 0.050f, 200.0f, 260.0f, 0.20f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_TURN_EXEC_NOTES[] = {
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.025f, 0.015f, 800.0f, 350.0f, 0.16f, 0.5f},
+};
+static const rg_sfx_note_t RG_SFX_CAST_PHYS_NOTES[] = {
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.040f, 0.020f, 1000.0f, 400.0f, 0.24f, 0.5f},
+    {RIV_WAVEFORM_SQUARE, 0.000f, 0.002f, 0.035f, 0.020f, 140.0f, 90.0f, 0.22f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_CAST_MAGIC_NOTES[] = {
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.050f, 0.030f, 520.0f, 780.0f, 0.20f, 0.5f},
+};
+static const rg_sfx_note_t RG_SFX_CAST_BURN_NOTES[] = {
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.060f, 0.030f, 1400.0f, 700.0f, 0.20f, 0.5f},
+    {RIV_WAVEFORM_SAWTOOTH, 0.000f, 0.002f, 0.050f, 0.030f, 220.0f, 180.0f, 0.16f, 0.5f},
+};
+static const rg_sfx_note_t RG_SFX_CAST_BLEED_NOTES[] = {
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.040f, 0.020f, 600.0f, 300.0f, 0.18f, 0.5f},
+};
+static const rg_sfx_note_t RG_SFX_CAST_POISON_NOTES[] = {
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.002f, 0.050f, 0.030f, 260.0f, 200.0f, 0.16f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.045f, 0.025f, 800.0f, 500.0f, 0.12f, 0.5f},
+};
+static const rg_sfx_note_t RG_SFX_CAST_BUFF_NOTES[] = {
+    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.035f, 0.020f, 330.0f, 400.0f, 0.16f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_CAST_DEBUFF_NOTES[] = {
+    {RIV_WAVEFORM_SAWTOOTH, 0.000f, 0.002f, 0.050f, 0.030f, 390.0f, 220.0f, 0.16f, 0.5f},
+};
+static const rg_sfx_note_t RG_SFX_HIT_CRIT_NOTES[] = {
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.050f, 0.030f, 1600.0f, 450.0f, 0.28f, 0.5f},
+    {RIV_WAVEFORM_SQUARE, 0.000f, 0.002f, 0.045f, 0.025f, 90.0f, 55.0f, 0.26f, 0.45f},
+    {RIV_WAVEFORM_PULSE, 0.010f, 0.002f, 0.030f, 0.020f, 550.0f, 440.0f, 0.18f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_BLOCK_NOTES[] = {
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.025f, 0.015f, 800.0f, 500.0f, 0.16f, 0.5f},
+    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.025f, 0.015f, 280.0f, 220.0f, 0.14f, 0.45f},
+};
+static const rg_sfx_note_t RG_SFX_STATUS_APPLY_NOTES[] = {
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.035f, 0.020f, 600.0f, 350.0f, 0.16f, 0.5f},
+};
+static const rg_sfx_note_t RG_SFX_UNIT_DEATH_NOTES[] = {
+    {RIV_WAVEFORM_SAWTOOTH, 0.000f, 0.006f, 0.14f, 0.10f, 500.0f, 150.0f, 0.26f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.006f, 0.16f, 0.12f, 700.0f, 300.0f, 0.18f, 0.5f},
+};
+static const rg_sfx_note_t RG_SFX_LOW_HP_NOTES[] = {
+    {RIV_WAVEFORM_SAWTOOTH, 0.000f, 0.010f, 0.12f, 0.08f, 110.0f, 120.0f, 0.10f, 0.5f},
+};
+
 #define RG_SFX_NOTES(notes) (notes), (int)(sizeof(notes) / sizeof((notes)[0]))
 
 /* Indexed by `rg_sfx_t`; the order must match the enum in rg_audio.h. */
 static const rg_sfx_def_t RG_SFX_DEFS[RG_SFX_COUNT] = {
-    {RG_SFX_NOTES(RG_SFX_CONFIRM_NOTES)}, /* RG_SFX_CONFIRM  */
-    {RG_SFX_NOTES(RG_SFX_CANCEL_NOTES)},  /* RG_SFX_CANCEL   */
-    {RG_SFX_NOTES(RG_SFX_BUY_NOTES)},     /* RG_SFX_BUY      */
-    {RG_SFX_NOTES(RG_SFX_SELL_NOTES)},    /* RG_SFX_SELL     */
-    {RG_SFX_NOTES(RG_SFX_REFRESH_NOTES)}, /* RG_SFX_REFRESH  */
-    {RG_SFX_NOTES(RG_SFX_FIGHT_NOTES)},   /* RG_SFX_FIGHT    */
-    {RG_SFX_NOTES(RG_SFX_HIT_NOTES)},     /* RG_SFX_HIT      */
-    {RG_SFX_NOTES(RG_SFX_MISS_NOTES)},    /* RG_SFX_MISS     */
-    {RG_SFX_NOTES(RG_SFX_VICTORY_NOTES)}, /* RG_SFX_VICTORY  */
-    {RG_SFX_NOTES(RG_SFX_DEFEAT_NOTES)},  /* RG_SFX_DEFEAT   */
+    {RG_SFX_NOTES(RG_SFX_CONFIRM_NOTES)},        /* RG_SFX_CONFIRM  */
+    {RG_SFX_NOTES(RG_SFX_CANCEL_NOTES)},         /* RG_SFX_CANCEL   */
+    {RG_SFX_NOTES(RG_SFX_BUY_NOTES)},            /* RG_SFX_BUY      */
+    {RG_SFX_NOTES(RG_SFX_SELL_NOTES)},           /* RG_SFX_SELL     */
+    {RG_SFX_NOTES(RG_SFX_REFRESH_NOTES)},        /* RG_SFX_REFRESH  */
+    {RG_SFX_NOTES(RG_SFX_FIGHT_NOTES)},          /* RG_SFX_FIGHT    */
+    {RG_SFX_NOTES(RG_SFX_HIT_NOTES)},            /* RG_SFX_HIT      */
+    {RG_SFX_NOTES(RG_SFX_MISS_NOTES)},           /* RG_SFX_MISS     */
+    {RG_SFX_NOTES(RG_SFX_VICTORY_NOTES)},        /* RG_SFX_VICTORY      */
+    {RG_SFX_NOTES(RG_SFX_DEFEAT_NOTES)},         /* RG_SFX_DEFEAT       */
+    {RG_SFX_NOTES(RG_SFX_NAV_NOTES)},            /* RG_SFX_NAV          */
+    {RG_SFX_NOTES(RG_SFX_PANEL_NOTES)},          /* RG_SFX_PANEL        */
+    {RG_SFX_NOTES(RG_SFX_START_NOTES)},          /* RG_SFX_START        */
+    {RG_SFX_NOTES(RG_SFX_SWAP_NOTES)},           /* RG_SFX_SWAP         */
+    {RG_SFX_NOTES(RG_SFX_ARMOR_EQUIP_NOTES)},    /* RG_SFX_ARMOR_EQUIP  */
+    {RG_SFX_NOTES(RG_SFX_MODAL_OPEN_NOTES)},     /* RG_SFX_MODAL_OPEN   */
+    {RG_SFX_NOTES(RG_SFX_MODAL_CLOSE_NOTES)},    /* RG_SFX_MODAL_CLOSE  */
+    {RG_SFX_NOTES(RG_SFX_INSPECT_TOGGLE_NOTES)}, /* RG_SFX_INSPECT_TOGGLE*/
+    {RG_SFX_NOTES(RG_SFX_MERGE_NOTES)},          /* RG_SFX_MERGE        */
+    {RG_SFX_NOTES(RG_SFX_INVALID_NOTES)},        /* RG_SFX_INVALID      */
+    {RG_SFX_NOTES(RG_SFX_TRANSITION_NOTES)},     /* RG_SFX_TRANSITION   */
+    {RG_SFX_NOTES(RG_SFX_GAMEOVER_ENTER_NOTES)}, /* RG_SFX_GAMEOVER_ENTER*/
+    {RG_SFX_NOTES(RG_SFX_BATTLE_START_NOTES)},   /* RG_SFX_BATTLE_START */
+    {RG_SFX_NOTES(RG_SFX_TURN_EXEC_NOTES)},      /* RG_SFX_TURN_EXEC    */
+    {RG_SFX_NOTES(RG_SFX_CAST_PHYS_NOTES)},      /* RG_SFX_CAST_PHYS    */
+    {RG_SFX_NOTES(RG_SFX_CAST_MAGIC_NOTES)},     /* RG_SFX_CAST_MAGIC   */
+    {RG_SFX_NOTES(RG_SFX_CAST_BURN_NOTES)},      /* RG_SFX_CAST_BURN    */
+    {RG_SFX_NOTES(RG_SFX_CAST_BLEED_NOTES)},     /* RG_SFX_CAST_BLEED   */
+    {RG_SFX_NOTES(RG_SFX_CAST_POISON_NOTES)},    /* RG_SFX_CAST_POISON  */
+    {RG_SFX_NOTES(RG_SFX_CAST_BUFF_NOTES)},      /* RG_SFX_CAST_BUFF    */
+    {RG_SFX_NOTES(RG_SFX_CAST_DEBUFF_NOTES)},    /* RG_SFX_CAST_DEBUFF  */
+    {RG_SFX_NOTES(RG_SFX_HIT_CRIT_NOTES)},       /* RG_SFX_HIT_CRIT     */
+    {RG_SFX_NOTES(RG_SFX_BLOCK_NOTES)},          /* RG_SFX_BLOCK        */
+    {RG_SFX_NOTES(RG_SFX_STATUS_APPLY_NOTES)},   /* RG_SFX_STATUS_APPLY */
+    {RG_SFX_NOTES(RG_SFX_UNIT_DEATH_NOTES)},     /* RG_SFX_UNIT_DEATH   */
+    {RG_SFX_NOTES(RG_SFX_LOW_HP_NOTES)},         /* RG_SFX_LOW_HP       */
 };
 
 static void rg_audio_note(const rg_sfx_note_t *note) {
