@@ -42,6 +42,38 @@ static void test_damage_formulas(void) {
     RG_CHECK_NEAR(rg_fx_to_double(magic_dmg), 48.0, 0.0001);
 }
 
+/* The two terms of the raw damage, exposed for the shop's scaling formula. */
+static void test_damage_raw_parts(void) {
+    rg_skill_def_t skill = make_skill(80.0, 30.0, RG_DAMAGE_PHYSICAL);
+
+    rg_stats_t attacker = rg_stats_make();
+    attacker.physical_power = rg_fx_from_int(10);
+    attacker.magic_power = rg_fx_from_int(8);
+
+    rg_fx_t physical = 0;
+    rg_fx_t magic = 0;
+
+    rg_damage_calculate_raw_parts(&skill, &attacker, &physical, &magic);
+    RG_CHECK_NEAR(rg_fx_to_double(physical), 8.0, 0.0001);
+    RG_CHECK_NEAR(rg_fx_to_double(magic), 2.4, 0.0001);
+
+    /* The parts sum to exactly what the battle resolves as raw damage. */
+    RG_CHECK_NEAR(rg_fx_to_double(physical + magic),
+                  rg_fx_to_double(rg_damage_calculate_raw(&skill, &attacker)), 0.0001);
+
+    /* Missing arguments yield zero terms instead of reading through NULL. */
+    physical = 1;
+    magic = 1;
+    rg_damage_calculate_raw_parts(NULL, &attacker, &physical, &magic);
+    RG_CHECK_NEAR(rg_fx_to_double(physical), 0.0, 0.0001);
+    RG_CHECK_NEAR(rg_fx_to_double(magic), 0.0, 0.0001);
+
+    /* Either out pointer may be NULL. */
+    magic = 0;
+    rg_damage_calculate_raw_parts(&skill, &attacker, NULL, &magic);
+    RG_CHECK_NEAR(rg_fx_to_double(magic), 2.4, 0.0001);
+}
+
 /* Mirrors the Weak/Vulnerable multiplier cases from test_status_effects.gd. */
 static void test_damage_status_multipliers(void) {
     rg_skill_def_t phys_skill = make_skill(100.0, 0.0, RG_DAMAGE_PHYSICAL);
@@ -128,6 +160,7 @@ static void test_damage_null_safety(void) {
 
 int main(void) {
     RG_RUN(test_damage_formulas);
+    RG_RUN(test_damage_raw_parts);
     RG_RUN(test_damage_status_multipliers);
     RG_RUN(test_damage_affinity);
     RG_RUN(test_damage_null_safety);

@@ -11,6 +11,7 @@ INCLUDES = -I.. -I../src
 UI_PURE_SRC = \
 	../src/ui/rg_ui_battle.c \
 	../src/ui/rg_ui_class_draft.c \
+	../src/ui/rg_ui_fx.c \
 	../src/ui/rg_ui_menu.c \
 	../src/ui/rg_ui_nav.c \
 	../src/ui/rg_ui_race_select.c \

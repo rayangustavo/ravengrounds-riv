@@ -1,14 +1,30 @@
 #include "gameplay/rg_damage.h"
 
-rg_fx_t rg_damage_calculate_raw(const rg_skill_def_t *skill, const rg_stats_t *attacker_stats) {
-    if (skill == NULL || attacker_stats == NULL) {
-        return 0;
+void rg_damage_calculate_raw_parts(const rg_skill_def_t *skill, const rg_stats_t *attacker_stats,
+                                   rg_fx_t *out_physical, rg_fx_t *out_magic) {
+    rg_fx_t physical = 0;
+    rg_fx_t magic = 0;
+
+    if (skill != NULL && attacker_stats != NULL) {
+        rg_fx_t percent = rg_fx_from_int(100);
+        physical = rg_fx_mul_fx_div(rg_fx_from_double(skill->physical),
+                                    attacker_stats->physical_power, percent);
+        magic =
+            rg_fx_mul_fx_div(rg_fx_from_double(skill->magic), attacker_stats->magic_power, percent);
     }
-    rg_fx_t percent = rg_fx_from_int(100);
-    rg_fx_t physical = rg_fx_mul_fx_div(rg_fx_from_double(skill->physical),
-                                        attacker_stats->physical_power, percent);
-    rg_fx_t magic =
-        rg_fx_mul_fx_div(rg_fx_from_double(skill->magic), attacker_stats->magic_power, percent);
+    if (out_physical != NULL) {
+        *out_physical = physical;
+    }
+    if (out_magic != NULL) {
+        *out_magic = magic;
+    }
+}
+
+rg_fx_t rg_damage_calculate_raw(const rg_skill_def_t *skill, const rg_stats_t *attacker_stats) {
+    rg_fx_t physical = 0;
+    rg_fx_t magic = 0;
+
+    rg_damage_calculate_raw_parts(skill, attacker_stats, &physical, &magic);
     return physical + magic;
 }
 

@@ -175,12 +175,34 @@ static void wrap_handles_newlines_and_edges(void) {
     RG_CHECK_EQ_INT(offset, 5);
 }
 
+static void effect_badges_state_target_and_amount(void) {
+    char buf[40];
+
+    rg_ui_text_effect_badge(buf, (int)sizeof(buf), false, "bleed", rg_fx_from_int(8));
+    RG_CHECK_STR_EQ(buf, "Target +8 Bleed");
+
+    rg_ui_text_effect_badge(buf, (int)sizeof(buf), true, "shield", rg_fx_from_double(25.0));
+    RG_CHECK_STR_EQ(buf, "Self +25 Shield");
+
+    rg_ui_text_effect_badge(buf, (int)sizeof(buf), false, "vulnerable", rg_fx_from_int(2));
+    RG_CHECK_STR_EQ(buf, "Target +2 Vulnerable");
+
+    /* Amounts round half away from zero, like rg_ui_text_fx at 0 decimals. */
+    rg_ui_text_effect_badge(buf, (int)sizeof(buf), true, "burn", fx_quarters(3));
+    RG_CHECK_STR_EQ(buf, "Self +1 Burn");
+
+    /* A short buffer truncates but still reports the full length. */
+    RG_CHECK_EQ_INT(rg_ui_text_effect_badge(buf, 8, true, "shield", rg_fx_from_int(25)), 15);
+    RG_CHECK_STR_EQ(buf, "Self +2");
+}
+
 int main(void) {
     RG_RUN(int_formats_whole_numbers);
     RG_RUN(fx_formats_and_rounds);
     RG_RUN(fx_rounds_half_away_and_carries);
     RG_RUN(fx_clamps_precision);
     RG_RUN(ratio_formats_current_over_max);
+    RG_RUN(effect_badges_state_target_and_amount);
     RG_RUN(short_buffers_truncate_safely);
     RG_RUN(wrap_breaks_on_spaces);
     RG_RUN(wrap_hard_breaks_long_words);

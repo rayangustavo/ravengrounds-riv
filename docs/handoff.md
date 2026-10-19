@@ -27,14 +27,41 @@ stand, how to start, and a ready-to-paste kickoff prompt.
   (see [ADR-0006](decisions/0006-run-determinism.md)). Each piece is anchored by
   a golden fixture from the headless Godot (`skill_pool.csv`, `skill_shop.csv`,
   `armor_choices.csv`, `game_run.csv`, `randf.csv`).
-- **Phase 4 (UI) is functionally complete.** `src/ui/` holds the pure screen
-  kernels (`rg_ui_menu`, `rg_ui_race_select`, `rg_ui_shop`, `rg_ui_battle`,
+- **Phase 4 (UI) is functionally complete**, and the dark-fantasy art
+  direction has been built on top of it. `src/ui/` holds the pure screen kernels
+  (`rg_ui_menu`, `rg_ui_race_select`, `rg_ui_shop`, `rg_ui_battle`,
   `rg_ui_class_draft`, plus `rg_ui_nav`/`rg_ui_text`) and the single libriv
   renderer (`rg_ui_draw`); `src/riv/rg_app` drives the phase machine, decodes
   input and applies the kernels' intents to `src/gameplay` (see
   [ADR-0007](decisions/0007-ui-architecture.md)). A run is playable start to
-  finish: menu → race → shop → battle → class draft → … → game over. The only
-  Phase 4 item left is re-quantising the dark-fantasy art direction.
+  finish: menu → race → shop → battle → class draft → … → game over.
+- **Art direction (the last Phase 4 item) is wired.** The cartridge runs on its
+  own 30-colour palette instead of the libriv defaults
+  (`tools/rg_palette.py` → `assets/art/palette.png`, loaded by
+  `riv_load_palette`), each screen starts from a painted full-screen backdrop
+  (`assets/art/bg_*.png`) and every UI string carries a drop shadow. The
+  contracts — palette indices, cell maps, backdrop list — live in
+  [`art-manifest.md`](art-manifest.md).
+- **The art is reviewed through the emulator, as text.** `rivemu -no-window
+  -cartridge=ravengrounds.sqfs -stop-frame=N -save-screenshot=shot.png` plus the
+  `tools/screenshot_ascii.py` (block map, palette legend) and
+  `tools/preview_luma.py` (grey ramp) readers is how the art is judged;
+  `make devbuild` (writes `ravengrounds-dev.sqfs`, an autopiloted cartridge kept
+  separate from the real one) walks the screens unattended so a screenshot can
+  be taken of each.
+- **Presentation feedback is in (ADR-0008).** The screens are no longer static:
+  cursors slide and lean, gauges drain behind a lagging "chip" of lost HP,
+  damage floats up off a struck portrait, a turn that drew blood hazes the whole
+  screen for a frame, and a screen change is a curtain rather than a cut. All of
+  it is frame-stamped state in the pure kernels (`src/ui/rg_ui_fx.[ch]`,
+  `tests/test_ui_fx.c`, `tests/test_ui_fx_stamps.c`), advanced on the update
+  path and only read by the renderer. Two guards keep it honest: a
+  presentation-only change leaves the outcard byte-identical, and an
+  input-behaviour change must still give two runs with the same inputs the same
+  outcard — both are `tools/outcard_guard.sh`. Input itself gained direction
+  repeat (`riv_is_key_repeat_press`; confirm actions stay edge-only) and an
+  8-frame lock that pairs with the curtain so a held key cannot punch through a
+  transition.
 - **Phase 5 (output card & external seed) is complete.** The output card now
   carries the full [ADR-0004](decisions/0004-output-card-contract.md) schema —
   `run` (seed, class, race, final round, result) and `build` (skills,
@@ -161,9 +188,10 @@ OK antes de escrever código.
 
 ## Open decisions to confirm
 
-- Display stays at 240x136 (ADR-0003). The palette is **decided for v1**: screens
-  use semantic colour roles mapped onto the default 32-colour palette by RGB (see
-  [ADR-0007](decisions/0007-ui-architecture.md)); a custom dark-fantasy
-  re-quantisation is the remaining Phase 4 polish.
+- Display stays at 240x136 (ADR-0003). The palette is **decided and in use for
+  v1**: a custom 30-colour dark-fantasy ramp occupies indices 2..31, authored
+  art is snapped to it offline by `tools/quantize.py`, and `src/ui/rg_ui_draw.c`
+  maps the semantic colour roles onto specific indices (`RG_UI_PAL_*`). See
+  [`art-manifest.md`](art-manifest.md).
 - Fixed-point format for damage calculations: **decided** as Q16.16 in `int32`
   (see [ADR-0005](decisions/0005-fixed-point-math.md)).

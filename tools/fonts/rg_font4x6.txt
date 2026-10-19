@@ -1,0 +1,771 @@
+; RAVENGROUNDS — body font: 4x6 glyphs inside a 5x7 cell.
+;
+; Sheet layout: 16 columns x 8 rows of cells, sprite index == ASCII code, so
+; riv_draw_text_ex can index it directly with the character byte.
+;   rows 0..4   caps and ascenders (5px tall)
+;   rows 1..4   lowercase x-height (4px tall)
+;   row  5      descenders (g j p q y)
+;   column 4    advance gap, row 6  line gap — both added by make_font.py
+;
+; X = ink, . = empty. Every glyph is exactly 6 rows of exactly 4 columns.
+; Narrow glyphs are centred in the 4px box (col 1) so spacing stays even.
+
+glyph 32 space
+....
+....
+....
+....
+....
+....
+
+glyph 33 !
+.X..
+.X..
+.X..
+.X..
+....
+.X..
+
+glyph 34 quote
+.X.X
+.X.X
+....
+....
+....
+....
+
+glyph 35 hash
+.X.X
+XXXX
+.X.X
+XXXX
+.X.X
+....
+
+glyph 36 dollar
+.X..
+XXXX
+XX..
+.XX.
+...X
+XXXX
+
+glyph 37 percent
+X..X
+...X
+..X.
+.X..
+X...
+X..X
+
+glyph 38 amp
+.XX.
+X..X
+.XX.
+X.X.
+.X.X
+....
+
+glyph 39 quote_l
+.X..
+.X..
+....
+....
+....
+....
+
+glyph 40 paren_l
+..X.
+.X..
+X...
+.X..
+..X.
+....
+
+glyph 41 paren_r
+X...
+.X..
+..X.
+.X..
+X...
+....
+
+glyph 42 star
+....
+X.X.
+.X..
+X.X.
+....
+....
+
+glyph 43 plus
+....
+.X..
+XXXX
+.X..
+....
+....
+
+glyph 44 comma
+....
+....
+....
+....
+.X..
+X...
+
+glyph 45 minus
+....
+....
+XXXX
+....
+....
+....
+
+glyph 46 period
+....
+....
+....
+....
+.X..
+....
+
+glyph 47 slash
+...X
+...X
+..X.
+.X..
+X...
+....
+
+glyph 48 zero
+.XX.
+X..X
+X.X.
+X..X
+.XX.
+....
+
+glyph 49 one
+XX..
+.X..
+.X..
+.X..
+XXX.
+....
+
+glyph 50 two
+.XX.
+X..X
+..X.
+.X..
+XXXX
+....
+
+glyph 51 three
+XXXX
+...X
+.XX.
+...X
+XXXX
+....
+
+glyph 52 four
+..XX
+.X.X
+X..X
+XXXX
+...X
+....
+
+glyph 53 five
+XXXX
+X...
+XXXX
+...X
+XXXX
+....
+
+glyph 54 six
+.XX.
+X...
+XXXX
+X..X
+.XX.
+....
+
+glyph 55 seven
+XXXX
+...X
+..X.
+.X..
+.X..
+....
+
+glyph 56 eight
+.XX.
+X..X
+.XX.
+X..X
+.XX.
+....
+
+glyph 57 nine
+.XX.
+X..X
+.XXX
+...X
+.XX.
+....
+
+glyph 58 colon
+....
+....
+.X..
+....
+.X..
+....
+
+glyph 59 semicolon
+....
+....
+.X..
+....
+..X.
+.X..
+
+glyph 60 lt
+..X.
+.X..
+X...
+.X..
+..X.
+....
+
+glyph 61 eq
+....
+XXXX
+....
+XXXX
+....
+....
+
+glyph 62 gt
+X...
+.X..
+..X.
+.X..
+X...
+....
+
+glyph 63 question
+.XX.
+X..X
+..X.
+....
+.X..
+....
+
+glyph 64 at
+.XX.
+X..X
+X.XX
+X..X
+.XX.
+....
+
+glyph 65 A
+.XX.
+X..X
+XXXX
+X..X
+X..X
+....
+
+glyph 66 B
+XXX.
+X..X
+XXX.
+X..X
+XXX.
+....
+
+glyph 67 C
+.XXX
+X...
+X...
+X...
+.XXX
+....
+
+glyph 68 D
+XXX.
+X..X
+X..X
+X..X
+XXX.
+....
+
+glyph 69 E
+XXXX
+X...
+XXX.
+X...
+XXXX
+....
+
+glyph 70 F
+XXXX
+X...
+XXX.
+X...
+X...
+....
+
+glyph 71 G
+.XX.
+X...
+X...
+X.XX
+.XXX
+....
+
+glyph 72 H
+X..X
+X..X
+XXXX
+X..X
+X..X
+....
+
+glyph 73 I
+XXX.
+.X..
+.X..
+.X..
+XXX.
+....
+
+glyph 74 J
+XXX.
+..X.
+..X.
+..X.
+.XX.
+....
+
+glyph 75 K
+X..X
+X.X.
+XX..
+X.X.
+X..X
+....
+
+glyph 76 L
+X...
+X...
+X...
+X...
+XXXX
+....
+
+glyph 77 M
+X..X
+XXXX
+X..X
+X..X
+X..X
+....
+
+glyph 78 N
+X..X
+XX.X
+X.XX
+X..X
+X..X
+....
+
+glyph 79 O
+.XX.
+X..X
+X..X
+X..X
+.XX.
+....
+
+glyph 80 P
+XXX.
+X..X
+XXX.
+X...
+X...
+....
+
+glyph 81 Q
+.XX.
+X..X
+X..X
+X..X
+.XX.
+..X.
+
+glyph 82 R
+XXX.
+X..X
+XXX.
+X.X.
+X..X
+....
+
+glyph 83 S
+.XXX
+X...
+.XX.
+...X
+XXX.
+....
+
+glyph 84 T
+XXXX
+.X..
+.X..
+.X..
+.X..
+....
+
+glyph 85 U
+X..X
+X..X
+X..X
+X..X
+.XX.
+....
+
+glyph 86 V
+X..X
+X..X
+X..X
+.XX.
+.XX.
+....
+
+glyph 87 W
+X..X
+X..X
+X..X
+XXXX
+X..X
+....
+
+glyph 88 X
+X..X
+.XX.
+.XX.
+.XX.
+X..X
+....
+
+glyph 89 Y
+X..X
+X..X
+.XX.
+.X..
+.X..
+....
+
+glyph 90 Z
+XXXX
+...X
+..X.
+.X..
+XXXX
+....
+
+glyph 91 bracket_l
+XXX.
+X...
+X...
+X...
+XXX.
+....
+
+glyph 92 backslash
+X...
+X...
+.X..
+..X.
+...X
+....
+
+glyph 93 bracket_r
+XXX.
+...X
+...X
+...X
+XXX.
+....
+
+glyph 94 caret
+.X..
+X.X.
+....
+....
+....
+....
+
+glyph 95 underscore
+....
+....
+....
+....
+....
+XXXX
+
+glyph 96 grave
+.X..
+..X.
+....
+....
+....
+....
+
+glyph 97 a
+....
+.XX.
+..XX
+.XXX
+..XX
+....
+
+glyph 98 b
+X...
+X...
+XXX.
+X..X
+XXX.
+....
+
+glyph 99 c
+....
+.XX.
+X...
+X...
+.XX.
+....
+
+glyph 100 d
+...X
+...X
+.XXX
+X..X
+.XXX
+....
+
+glyph 101 e
+....
+.XX.
+XXXX
+X...
+.XX.
+....
+
+glyph 102 f
+.XX.
+X...
+XXX.
+X...
+X...
+....
+
+glyph 103 g
+....
+.XX.
+X..X
+.XXX
+...X
+XXX.
+
+glyph 104 h
+X...
+X...
+XXX.
+X..X
+X..X
+....
+
+glyph 105 i
+.X..
+....
+.X..
+.X..
+.X..
+....
+
+glyph 106 j
+..X.
+....
+..X.
+..X.
+..X.
+XX..
+
+glyph 107 k
+X...
+X...
+X.X.
+XX..
+X.X.
+....
+
+glyph 108 l
+X...
+X...
+X...
+X...
+X...
+....
+
+glyph 109 m
+....
+XXXX
+X.XX
+X.XX
+X.XX
+....
+
+glyph 110 n
+....
+XXX.
+X..X
+X..X
+X..X
+....
+
+glyph 111 o
+....
+.XX.
+X..X
+X..X
+.XX.
+....
+
+glyph 112 p
+....
+XXX.
+X..X
+XXX.
+X...
+X...
+
+glyph 113 q
+....
+.XXX
+X..X
+.XXX
+...X
+...X
+
+glyph 114 r
+....
+XXX.
+X..X
+X...
+X...
+....
+
+glyph 115 s
+....
+.XXX
+XX..
+..XX
+XXX.
+....
+
+glyph 116 t
+.X..
+XXX.
+.X..
+.X..
+.XX.
+....
+
+glyph 117 u
+....
+X..X
+X..X
+X..X
+.XX.
+....
+
+glyph 118 v
+....
+X..X
+X..X
+.XX.
+.XX.
+....
+
+glyph 119 w
+....
+X..X
+X..X
+XXXX
+X..X
+....
+
+glyph 120 x
+....
+X..X
+.XX.
+.XX.
+X..X
+....
+
+glyph 121 y
+....
+X..X
+X..X
+.XXX
+...X
+XXX.
+
+glyph 122 z
+....
+XXXX
+..X.
+.X..
+XXXX
+....
+
+glyph 123 brace_l
+..X.
+..X.
+.X..
+..X.
+..X.
+....
+
+glyph 124 bar
+.X..
+.X..
+.X..
+.X..
+.X..
+....
+
+glyph 125 brace_r
+X...
+X...
+.X..
+X...
+X...
+....
+
+glyph 126 tilde
+....
+.X.X
+X.X.
+....
+....
+....

@@ -1,6 +1,8 @@
 #ifndef RG_UI_TEXT_H
 #define RG_UI_TEXT_H
 
+#include <stdbool.h>
+
 #include "gameplay/rg_fixed.h"
 
 /*
@@ -22,6 +24,15 @@ int rg_ui_text_fx(char *buf, int size, rg_fx_t value, int decimals);
 
 /* Writes "current/max", both rounded to whole numbers (HP/MP read-outs). */
 int rg_ui_text_ratio(char *buf, int size, rg_fx_t current, rg_fx_t maximum);
+
+/*
+ * Writes one skill effect the way the shop's tooltip states it:
+ * "Self +25 Shield" or "Target +8 Bleed" — the amount whole (rounded like
+ * `rg_ui_text_fx` at 0 decimals) and the effect type's first letter
+ * upper-cased. `effect_type` is the raw lower-case DSL word.
+ */
+int rg_ui_text_effect_badge(char *buf, int size, bool target_self, const char *effect_type,
+                            rg_fx_t amount);
 
 /*
  * Greedy word wrap. Starting at `*offset` (advanced by the call), writes the

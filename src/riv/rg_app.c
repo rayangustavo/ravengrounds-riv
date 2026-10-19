@@ -12,8 +12,20 @@
 /* The build phase this cartridge reports in its output card (see ADR-0004). */
 #define RG_UI_APP_BUILD_PHASE 5
 
+static void rg_ui_app_set_screen(rg_ui_app_t *app, rg_ui_screen_t screen) {
+    if (app->screen != screen) {
+        app->prev_screen = app->screen;
+    }
+    app->screen = screen;
+    /* A screen change restarts both the transition curtain and the input lock,
+     * so a held key cannot chain two transitions in a row. */
+    app->screen_frame = app->frame;
+    app->input_lock_until = app->frame + RG_UI_TRANSITION_FRAMES;
+}
+
 static void rg_ui_app_enter_menu(rg_ui_app_t *app, uint64_t frame) {
-    app->screen = RG_UI_SCREEN_MENU;
+    app->frame = frame;
+    rg_ui_app_set_screen(app, RG_UI_SCREEN_MENU);
     rg_ui_menu_init(&app->menu, frame);
 }
 
@@ -40,15 +52,17 @@ static void rg_ui_app_shop_check_merge(rg_ui_app_t *app) {
 }
 
 static void rg_ui_app_enter_shop(rg_ui_app_t *app) {
-    app->screen = RG_UI_SCREEN_SHOP;
+    rg_ui_app_set_screen(app, RG_UI_SCREEN_SHOP);
     rg_ui_shop_init(&app->shop_view);
+    rg_ui_shop_animate(&app->shop_view, &app->run.shop, app->frame);
     rg_ui_app_shop_check_merge(app);
 }
 
 static void rg_ui_app_enter_battle(rg_ui_app_t *app) {
     rg_game_run_prepare_battle(&app->run, &app->battle);
     rg_ui_battle_init(&app->battle_view);
-    app->screen = RG_UI_SCREEN_BATTLE;
+    rg_ui_battle_enter(&app->battle_view, app->frame);
+    rg_ui_app_set_screen(app, RG_UI_SCREEN_BATTLE);
 }
 
 static void rg_ui_app_enter_class_draft(rg_ui_app_t *app) {
@@ -58,7 +72,8 @@ static void rg_ui_app_enter_class_draft(rg_ui_app_t *app) {
     rg_ui_class_draft_init(&app->class_draft);
     count = rg_game_run_roll_class_draft_choices(&app->run, ids, RG_UI_CLASS_DRAFT_MAX);
     rg_ui_class_draft_set_choices(&app->class_draft, ids, count);
-    app->screen = RG_UI_SCREEN_CLASS_DRAFT;
+    rg_ui_class_draft_enter(&app->class_draft, app->frame);
+    rg_ui_app_set_screen(app, RG_UI_SCREEN_CLASS_DRAFT);
 }
 
 static void rg_ui_app_leave_battle(rg_ui_app_t *app) {
@@ -70,7 +85,7 @@ static void rg_ui_app_leave_battle(rg_ui_app_t *app) {
         }
     }
     if (rg_game_run_is_over(&app->run) || rg_game_run_is_completed(&app->run)) {
-        app->screen = RG_UI_SCREEN_GAME_OVER;
+        rg_ui_app_set_screen(app, RG_UI_SCREEN_GAME_OVER);
         return;
     }
     if (rg_game_run_should_draft_class(&app->run)) {
@@ -143,6 +158,11 @@ void rg_ui_app_init(rg_ui_app_t *app, const rg_database_t *database, uint64_t fr
     memset(app, 0, sizeof(*app));
     app->database = database;
     app->seed = seed;
+    app->frame = frame;
+    /* Boot straight into the menu: `enter_menu` runs through `set_screen`, so
+     * the first frame already carries a `screen_frame` for the curtain to open
+     * from and arms the input lock like any later screen change does. */
+    app->prev_screen = RG_UI_SCREEN_MENU;
     rg_ui_app_enter_menu(app, frame);
 }
 
@@ -206,11 +226,39 @@ static const rg_key_binding_t RG_KEY_BINDINGS[] = {
 
 #define RG_KEY_BINDING_COUNT ((int)(sizeof(RG_KEY_BINDINGS) / sizeof(RG_KEY_BINDINGS[0])))
 
+/*
+ * Key repeat policy (INV-4, ADR-0008). Only the four directions repeat while
+ * held, which is what makes long lists (shop, races, draft) pleasant to walk.
+ * Everything else — CONFIRM, FIGHT, SELL, REFRESH, CANCEL, panel switches —
+ * stays edge-triggered, so a key held across a screen change can never chain
+ * a purchase or resolve several turns.
+ *
+ * `riv_is_key_repeat_press` is a pure function of `riv.frame` and the key's
+ * `down_frame`, so a held key repeats on exactly the same frames in a replay.
+ * It is *not* the same as the old edge-only log, so an old `.rivlog` replayed
+ * against this build walks lists differently; see ADR-0008.
+ */
+#define RG_UI_REPEAT_DELAY 20 /* frames before a held direction starts repeating */
+#define RG_UI_REPEAT_RATE 20  /* repeats/second => one step every 3 frames */
+
+static bool rg_ui_binding_fires(const rg_key_binding_t *binding) {
+    switch (binding->action) {
+    case RG_UI_ACTION_UP:
+    case RG_UI_ACTION_DOWN:
+    case RG_UI_ACTION_LEFT:
+    case RG_UI_ACTION_RIGHT:
+        return riv_is_key_repeat_press((uint8_t)binding->key, RG_UI_REPEAT_DELAY,
+                                       RG_UI_REPEAT_RATE);
+    default:
+        return riv->keys[binding->key].press;
+    }
+}
+
 rg_ui_action_t rg_ui_app_decode_action(void) {
     int i;
 
     for (i = 0; i < RG_KEY_BINDING_COUNT; i++) {
-        if (riv->keys[RG_KEY_BINDINGS[i].key].press) {
+        if (rg_ui_binding_fires(&RG_KEY_BINDINGS[i])) {
             return RG_KEY_BINDINGS[i].action;
         }
     }
@@ -223,6 +271,14 @@ void rg_ui_app_track_keys(void) {
     for (i = 0; i < RG_KEY_BINDING_COUNT; i++) {
         riv->tracked_keys[RG_KEY_BINDINGS[i].key] = true;
     }
+    /* SHIFT is a view modifier rather than an action (`rg_ui_app_details_held`),
+     * so it lives outside the bindings table but still needs declaring. */
+    riv->tracked_keys[RIV_KEYCODE_LEFT_SHIFT] = true;
+    riv->tracked_keys[RIV_KEYCODE_RIGHT_SHIFT] = true;
+}
+
+bool rg_ui_app_details_held(void) {
+    return riv->keys[RIV_KEYCODE_LEFT_SHIFT].down || riv->keys[RIV_KEYCODE_RIGHT_SHIFT].down;
 }
 
 /* The title screen starts on *any* key, as the original does. */
@@ -238,16 +294,33 @@ static bool rg_ui_any_key_pressed(void) {
 }
 
 void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
+    bool locked;
+
+    app->frame = frame;
+    /*
+     * Right after a screen change the transition curtain is still up, so input
+     * is swallowed: this is what stops a held ENTER on the game-over screen
+     * from bouncing straight back into a new run on the same key. Presentation
+     * still animates, only the action is dropped (ADR-0008).
+     */
+    locked = frame < app->input_lock_until;
+    if (locked) {
+        action = RG_UI_ACTION_NONE;
+    }
+
     switch (app->screen) {
     case RG_UI_SCREEN_MENU:
-        if (rg_ui_menu_handle(&app->menu, action) || rg_ui_any_key_pressed()) {
-            app->screen = RG_UI_SCREEN_RACE_SELECT;
+        if (!locked && (rg_ui_menu_handle(&app->menu, action) || rg_ui_any_key_pressed())) {
+            rg_ui_app_set_screen(app, RG_UI_SCREEN_RACE_SELECT);
             rg_ui_race_select_init(&app->race_select, "human");
         }
         break;
     case RG_UI_SCREEN_RACE_SELECT: {
+        int previous_index = app->race_select.selected_index;
+        bool previous_open = app->race_select.modal_open;
         rg_ui_race_select_result_t result = rg_ui_race_select_handle(&app->race_select, action);
 
+        rg_ui_race_select_note_action(&app->race_select, previous_index, previous_open, frame);
         if (result == RG_UI_RACE_SELECT_CONFIRM) {
             const rg_race_def_t *race = rg_ui_race_select_current(&app->race_select);
             rg_ui_app_start_run(app, race ? race->id : "human");
@@ -257,9 +330,16 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
         break;
     }
     case RG_UI_SCREEN_SHOP: {
-        rg_ui_shop_command_t command =
-            rg_ui_shop_handle(&app->shop_view, action, &app->run.shop, &app->run.player);
+        rg_ui_shop_cursor_t before = rg_ui_shop_cursor(&app->shop_view);
+        rg_ui_shop_command_t command;
 
+        /* Stamped on the update path like every other presentation flag. */
+        app->shop_view.details = rg_ui_app_details_held();
+        command = rg_ui_shop_handle(&app->shop_view, action, &app->run.shop, &app->run.player);
+
+        rg_ui_shop_note_move(&app->shop_view, before, frame);
+        rg_ui_shop_note_action(&app->shop_view, command, frame);
+        rg_ui_shop_animate(&app->shop_view, &app->run.shop, frame);
         rg_ui_app_apply_shop_command(app, &command);
         if (command.kind != RG_UI_SHOP_COMMAND_FIGHT &&
             command.kind != RG_UI_SHOP_COMMAND_CONFIRM_ARMOR) {
@@ -279,15 +359,18 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
             for (i = 0; i < result.skill_cast_count; i++) {
                 rg_game_run_record_skill_cast(&app->run, result.skill_casts[i]);
             }
-            rg_ui_battle_record(&app->battle_view, &result, rg_battle_is_over(&app->battle));
+            rg_ui_battle_record(&app->battle_view, &result, rg_battle_is_over(&app->battle), frame);
         } else if (command.kind == RG_UI_BATTLE_COMMAND_CONTINUE) {
             rg_ui_app_leave_battle(app);
         }
+        rg_ui_battle_animate(&app->battle_view, &app->battle, frame);
         break;
     }
     case RG_UI_SCREEN_CLASS_DRAFT: {
+        int previous_selected = app->class_draft.selected;
         rg_ui_class_draft_result_t result = rg_ui_class_draft_handle(&app->class_draft, action);
 
+        rg_ui_class_draft_note_action(&app->class_draft, previous_selected, result, frame);
         if (result == RG_UI_CLASS_DRAFT_PICK) {
             rg_game_run_select_drafted_class(&app->run,
                                              rg_ui_class_draft_selected_id(&app->class_draft));
@@ -296,7 +379,7 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
         break;
     }
     case RG_UI_SCREEN_GAME_OVER:
-        if (action == RG_UI_ACTION_CONFIRM || action == RG_UI_ACTION_FIGHT) {
+        if (!locked && (action == RG_UI_ACTION_CONFIRM || action == RG_UI_ACTION_FIGHT)) {
             rg_ui_app_enter_menu(app, frame);
         }
         break;
@@ -311,23 +394,27 @@ void rg_ui_app_draw(const rg_ui_app_t *app, uint64_t frame) {
         rg_ui_draw_menu(&app->menu, frame);
         break;
     case RG_UI_SCREEN_RACE_SELECT:
-        rg_ui_draw_race_select(&app->race_select);
+        rg_ui_draw_race_select(&app->race_select, frame);
         break;
     case RG_UI_SCREEN_SHOP:
-        rg_ui_draw_shop(&app->shop_view, &app->run);
+        rg_ui_draw_shop(&app->shop_view, &app->run, frame);
         break;
     case RG_UI_SCREEN_CLASS_DRAFT:
-        rg_ui_draw_class_draft(&app->class_draft, &app->run);
+        rg_ui_draw_class_draft(&app->class_draft, &app->run, frame);
         break;
     case RG_UI_SCREEN_BATTLE:
-        rg_ui_draw_battle(&app->battle_view, &app->run, &app->battle);
+        rg_ui_draw_battle(&app->battle_view, &app->run, &app->battle, frame);
         break;
     case RG_UI_SCREEN_GAME_OVER:
-        rg_ui_draw_game_over(&app->run);
+        rg_ui_draw_game_over(&app->run, frame);
         break;
     default:
         break;
     }
+
+    /* The curtain is the last thing drawn, so it covers whichever screen was
+     * just entered (ADR-0008). */
+    rg_ui_draw_transition(app->screen_frame, frame);
 }
 
 /* Textual storage for the id strings handed to the outcard builder. The card

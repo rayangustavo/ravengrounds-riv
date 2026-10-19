@@ -85,7 +85,7 @@ static void record_stores_the_last_turn(void) {
     rg_turn_result_t result = sample_result(4, RG_BATTLE_IN_PROGRESS);
 
     rg_ui_battle_init(&state);
-    rg_ui_battle_record(&state, &result, false);
+    rg_ui_battle_record(&state, &result, false, RG_FX_NEVER);
     RG_CHECK(state.has_result);
     RG_CHECK(!state.overlay_open);
     RG_CHECK_EQ_INT(state.last_result.turn_number, 4);
@@ -100,7 +100,7 @@ static void record_opens_overlay_when_over(void) {
     rg_turn_result_t result = sample_result(9, RG_BATTLE_PLAYER_WON);
 
     rg_ui_battle_init(&state);
-    rg_ui_battle_record(&state, &result, true);
+    rg_ui_battle_record(&state, &result, true, RG_FX_NEVER);
     RG_CHECK(state.has_result);
     RG_CHECK(state.overlay_open);
     RG_CHECK_EQ_INT(state.last_result.outcome, RG_BATTLE_PLAYER_WON);
@@ -110,9 +110,47 @@ static void record_tolerates_a_null_result(void) {
     rg_ui_battle_t state;
 
     rg_ui_battle_init(&state);
-    rg_ui_battle_record(&state, NULL, true);
+    rg_ui_battle_record(&state, NULL, true, RG_FX_NEVER);
     RG_CHECK(!state.has_result);
     RG_CHECK(state.overlay_open);
+}
+
+static void format_event_reads_target_type_and_absorb(void) {
+    rg_damage_event_t event;
+    char buf[48];
+
+    memset(&event, 0, sizeof(event));
+    strcpy(event.target, "enemy");
+    strcpy(event.type, "physical");
+    event.hp_damage = rg_fx_from_double(12.0);
+    RG_CHECK_EQ_INT(rg_ui_battle_format_event(buf, (int)sizeof(buf), &event), 16);
+    RG_CHECK_STR_EQ(buf, "FOE -12 physical");
+
+    /* A hit the player took, with part of it absorbed. */
+    memset(&event, 0, sizeof(event));
+    strcpy(event.target, "player");
+    strcpy(event.type, "magic");
+    event.hp_damage = rg_fx_from_double(7.0);
+    event.absorbed = rg_fx_from_double(3.0);
+    RG_CHECK_EQ_INT(rg_ui_battle_format_event(buf, (int)sizeof(buf), &event), 17);
+    RG_CHECK_STR_EQ(buf, "YOU -7 magic (+3)");
+}
+
+static void format_event_handles_edges(void) {
+    rg_damage_event_t event;
+    char buf[48];
+
+    memset(&event, 0, sizeof(event));
+    strcpy(event.target, "enemy");
+    strcpy(event.type, "burn");
+    event.hp_damage = rg_fx_from_double(4.0);
+
+    RG_CHECK_EQ_INT(rg_ui_battle_format_event(buf, 0, &event), 0);
+    /* Truncates but still NUL-terminates and reports the full length. */
+    RG_CHECK_EQ_INT(rg_ui_battle_format_event(buf, 4, &event), 11);
+    RG_CHECK_STR_EQ(buf, "FOE");
+    RG_CHECK_EQ_INT(rg_ui_battle_format_event(buf, (int)sizeof(buf), NULL), 0);
+    RG_CHECK_STR_EQ(buf, "");
 }
 
 int main(void) {
@@ -123,5 +161,7 @@ int main(void) {
     RG_RUN(record_stores_the_last_turn);
     RG_RUN(record_opens_overlay_when_over);
     RG_RUN(record_tolerates_a_null_result);
+    RG_RUN(format_event_reads_target_type_and_absorb);
+    RG_RUN(format_event_handles_edges);
     return rg_test_report();
 }

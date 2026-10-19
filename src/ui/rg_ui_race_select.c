@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "ui/rg_ui_fx.h"
 #include "ui/rg_ui_nav.h"
 
 void rg_ui_race_select_init(rg_ui_race_select_t *state, const char *race_id) {
@@ -16,6 +17,9 @@ void rg_ui_race_select_init(rg_ui_race_select_t *state, const char *race_id) {
     }
     state->selected_index = index;
     state->modal_open = false;
+    state->move_frame = RG_FX_NEVER;
+    state->move_dir = 0;
+    state->open_frame = RG_FX_NEVER;
 }
 
 int rg_ui_race_select_count(void) { return rg_race_count(); }
@@ -61,5 +65,16 @@ rg_ui_race_select_result_t rg_ui_race_select_handle(rg_ui_race_select_t *state,
     case RG_UI_ACTION_NONE:
     default:
         return RG_UI_RACE_SELECT_STAY;
+    }
+}
+
+void rg_ui_race_select_note_action(rg_ui_race_select_t *state, int previous_index,
+                                   bool previous_open, uint64_t frame) {
+    if (state->selected_index != previous_index) {
+        state->move_dir = (state->selected_index > previous_index) ? 1 : -1;
+        state->move_frame = frame;
+    }
+    if (state->modal_open != previous_open) {
+        state->open_frame = frame;
     }
 }

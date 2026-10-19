@@ -63,6 +63,27 @@ int rg_ui_text_ratio(char *buf, int size, rg_fx_t current, rg_fx_t maximum) {
     return current_len + 1 + maximum_len;
 }
 
+/* Longest effect word in the effects DSL is "vulnerable" (10 chars); the
+ * buffer holds it plus the terminator while it is upper-cased in place. */
+#define RG_UI_TEXT_EFFECT_TYPE_MAX 16
+
+int rg_ui_text_effect_badge(char *buf, int size, bool target_self, const char *effect_type,
+                            rg_fx_t amount) {
+    char value[24];
+    char type[RG_UI_TEXT_EFFECT_TYPE_MAX + 1];
+    int i;
+
+    for (i = 0; i < RG_UI_TEXT_EFFECT_TYPE_MAX && effect_type != NULL && effect_type[i] != '\0';
+         i++) {
+        char c = effect_type[i];
+
+        type[i] = (i == 0 && c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
+    }
+    type[i] = '\0';
+    rg_ui_text_fx(value, (int)sizeof(value), amount, 0);
+    return snprintf(buf, (size_t)size, "%s +%s %s", target_self ? "Self" : "Target", value, type);
+}
+
 int rg_ui_text_next_line(const char *text, int *offset, int max_cols, char *out, int out_size) {
     int n;
     int start;

@@ -33,7 +33,16 @@ RIV_INCLUDE ?= .riv/libriv
 ELF = $(NAME).elf
 CART = $(NAME).sqfs
 
-.PHONY: all build run record replay test format lint fetch-riv-header dashboard clean
+# Development-only autopilot build (see `make devbuild`). It is deliberately a
+# *separate* cartridge: overriding CFLAGS on a normal build once shipped a cart
+# that played itself from the moment the dashboard hit play, because
+# -DRG_UI_AUTOPLAY fabricates a key press every few frames.
+DEV_NAME = $(NAME)-dev
+DEV_ELF = $(DEV_NAME).elf
+DEV_CART = $(DEV_NAME).sqfs
+AUTOPLAY_CFLAGS = -DRG_UI_AUTOPLAY
+
+.PHONY: all build devbuild run record replay test format lint text-fit fetch-riv-header dashboard clean
 
 all: build
 
@@ -56,6 +65,21 @@ $(CART): $(ELF) $(DATA_FILES)
 	chmod a-x $(DATA_FILES)
 	chmod a+rX $(DATA_FILES)
 	$(RIVEMU_EXEC) "riv-mksqfs $(DATA_FILES) $< $@"
+
+# Autopiloted cartridge for unattended screenshots: it walks the screen flow on
+# its own, so it must never be the file a player or the dashboard picks up.
+#     make devbuild
+#     rivemu -no-window -cartridge=ravengrounds-dev.sqfs \
+#            -stop-frame=N -save-screenshot=shot.png
+$(DEV_ELF): $(SOURCES)
+	$(RIVEMU_EXEC) "gcc $(SOURCES) -I$(SRC_DIR) -o $@ $(CFLAGS) $(AUTOPLAY_CFLAGS) && riv-strip $@"
+
+$(DEV_CART): $(DEV_ELF) $(DATA_FILES)
+	chmod a-x $(DATA_FILES)
+	chmod a+rX $(DATA_FILES)
+	$(RIVEMU_EXEC) "riv-mksqfs $(DATA_FILES) $< $@"
+
+devbuild: $(DEV_CART)
 
 run: $(CART)
 	$(RIVEMU) -cartridge=$<
@@ -87,11 +111,17 @@ format:
 lint: fetch-riv-header
 	gcc -std=c99 -Wall -Wextra -fsyntax-only -I$(SRC_DIR) -I$(RIV_INCLUDE) $(SOURCES)
 
+# Host-side audit of every drawn UI string against the 240px text budget. The
+# cartridge's own fonts advance 5px/7px per character (libriv's built-ins do 4/6),
+# so a label that used to fit can run off the screen edge; see tools/text_fit.py.
+text-fit:
+	python3 tools/text_fit.py --all
+
 fetch-riv-header:
 	mkdir -p $(RIV_INCLUDE)
 	curl -fsSL -o $(RIV_INCLUDE)/riv.h \
 		https://raw.githubusercontent.com/rives-io/riv/$(RIV_H_COMMIT)/libriv/riv.h
 
 clean:
-	rm -f $(ELF) $(CART) *.rivlog *.outcard
+	rm -f $(ELF) $(CART) $(DEV_ELF) $(DEV_CART) *.rivlog *.outcard
 	$(MAKE) -C tests clean

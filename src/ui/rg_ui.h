@@ -17,6 +17,14 @@
 #define RG_UI_SCREEN_HEIGHT 136
 
 /*
+ * Frames a screen transition covers the display for, and equivalently how long
+ * input is swallowed after a screen change so a held key cannot chain two
+ * transitions (ADR-0008). Purely a presentation constant: it never reaches the
+ * run simulation.
+ */
+#define RG_UI_TRANSITION_FRAMES 8
+
+/*
  * Abstract player actions, decoded from platform keys by `src/riv`. Keeping the
  * screens free of RIV keycodes is what makes them testable on any host.
  */

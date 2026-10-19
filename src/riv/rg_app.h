@@ -40,6 +40,18 @@ typedef struct {
     bool run_active;
     char race_id[RG_PLAYER_RACE_ID_MAX];
 
+    /*
+     * Presentation clocks (ADR-0008). `frame` is stamped at the top of every
+     * update and is the only clock the screens see; `prev_screen`/`screen_frame`
+     * drive the transition curtain; `input_lock_until` swallows input right
+     * after a screen change so a held key cannot chain two transitions. None of
+     * these are read by `src/gameplay` nor written to the output card.
+     */
+    uint64_t frame;
+    rg_ui_screen_t prev_screen;
+    uint64_t screen_frame;
+    uint64_t input_lock_until;
+
     /* External run seed, read from the RIV input card at startup. It is the
      * only part of a run that cannot be re-derived from the replay itself, so
      * it must be an explicit input (see ADR-0004 and `rg_run_seed`). */
@@ -61,6 +73,15 @@ void rg_ui_app_track_keys(void);
 
 /* Decodes the current frame's keyboard state into an abstract action. */
 rg_ui_action_t rg_ui_app_decode_action(void);
+
+/*
+ * True while SHIFT is held: a *view* modifier, never an action. It swaps the
+ * shop's skill tooltip for its full scaling formula (the original's
+ * InspectWindow toggle). The keys are tracked so libriv delivers them, but
+ * they produce no command, so they cannot change a run — the replay records
+ * the same key and re-simulates to the same output card.
+ */
+bool rg_ui_app_details_held(void);
 
 /* Applies one action and advances the phase machine by a frame. */
 void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame);

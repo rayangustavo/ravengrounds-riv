@@ -58,6 +58,10 @@ Godot (`skill_pool.csv`, `skill_shop.csv`, `armor_choices.csv`, `game_run.csv`,
 - [x] Class draft and the game-over/run-complete screen.
 - [x] App controller driving the phase machine (`src/riv/rg_app`), decoding
   input and applying the kernels' intents to `src/gameplay`.
+- [x] Presentation feedback: key repeat for directions, an input lock and a
+  curtain on screen changes, and frame-stamped effects in every screen
+  (sliding cursors, draining gauges with a "chip" trail, floating damage numbers,
+  a dither impact flash). Proven never to reach the outcard — see ADR-0008.
 - [ ] Re-quantise the dark-fantasy art direction into the `src/ui` renderer.
 
 The pure kernels (`rg_ui_*`) hold no `<riv.h>` and are covered by the native

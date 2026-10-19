@@ -18,6 +18,12 @@
  * + skill.magic * attacker.magic_power / 100. */
 rg_fx_t rg_damage_calculate_raw(const rg_skill_def_t *skill, const rg_stats_t *attacker_stats);
 
+/* The two terms of the sum above, for callers that show the breakdown (the
+ * shop's scaling formula). Either out pointer may be NULL. Zero terms when the
+ * skill or the stats are missing, matching the sum's own guard. */
+void rg_damage_calculate_raw_parts(const rg_skill_def_t *skill, const rg_stats_t *attacker_stats,
+                                   rg_fx_t *out_physical, rg_fx_t *out_magic);
+
 /* Full resolution: raw * affinity, then the attacker's Weak (-25%), then
  * defence mitigation, then the defender's Vulnerable (+25%). */
 rg_fx_t rg_damage_calculate(const rg_skill_def_t *skill, const rg_stats_t *attacker_stats,

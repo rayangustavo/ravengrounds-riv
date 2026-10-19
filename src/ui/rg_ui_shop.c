@@ -2,6 +2,8 @@
 
 #include <stdio.h>
 
+#include "ui/rg_ui_fx.h"
+
 void rg_ui_shop_init(rg_ui_shop_t *state) {
     state->page = RG_UI_SHOP_PAGE_SKILLS;
     state->column = RG_UI_SHOP_COLUMN_OFFERS;
@@ -12,6 +14,88 @@ void rg_ui_shop_init(rg_ui_shop_t *state) {
     state->armor_modal = false;
     state->armor_index = 0;
     state->gear_row = 0;
+    state->move_frame = RG_FX_NEVER;
+    state->move_dir = 0;
+    state->action_frame = RG_FX_NEVER;
+    state->action_kind = RG_UI_SHOP_COMMAND_NONE;
+    state->action_row = -1;
+    state->action_dst_row = -1;
+    state->action_column = RG_UI_SHOP_COLUMN_OFFERS;
+    state->shown_skill_points = 0;
+    state->details = false;
+    state->traits_focused = false;
+    state->trait_index = 0;
+    state->trait_count = 0;
+}
+
+rg_ui_shop_cursor_t rg_ui_shop_cursor(const rg_ui_shop_t *state) {
+    rg_ui_shop_cursor_t cursor;
+
+    cursor.page = state->page;
+    cursor.column = state->column;
+    cursor.row = state->row;
+    cursor.gear_row = state->gear_row;
+    return cursor;
+}
+
+void rg_ui_shop_note_move(rg_ui_shop_t *state, rg_ui_shop_cursor_t before, uint64_t frame) {
+    int before_pos;
+    int after_pos;
+
+    if (before.page != state->page) {
+        /* A page flip is a bigger jump than a row step: always lean "forward". */
+        state->move_dir = (state->page > before.page) ? 1 : -1;
+        state->move_frame = frame;
+        return;
+    }
+    if (state->page == RG_UI_SHOP_PAGE_GEAR) {
+        if (state->gear_row == before.gear_row) {
+            return;
+        }
+        before_pos = before.gear_row;
+        after_pos = state->gear_row;
+    } else {
+        if (state->row == before.row && state->column == before.column) {
+            return;
+        }
+        /* Column toggles count as a downward hop, matching the original. */
+        before_pos = before.row + before.column * RG_UI_SHOP_ROWS;
+        after_pos = state->row + state->column * RG_UI_SHOP_ROWS;
+    }
+    state->move_dir = (after_pos > before_pos) ? 1 : -1;
+    state->move_frame = frame;
+}
+
+void rg_ui_shop_note_action(rg_ui_shop_t *state, rg_ui_shop_command_t command, uint64_t frame) {
+    if (command.kind == RG_UI_SHOP_COMMAND_NONE) {
+        return;
+    }
+    state->action_frame = frame;
+    state->action_kind = command.kind;
+    state->action_row = command.src_row;
+    state->action_dst_row = command.dst_row;
+    state->action_column = state->column;
+}
+
+void rg_ui_shop_animate(rg_ui_shop_t *state, const rg_skill_shop_t *shop, uint64_t frame) {
+    int target;
+    int distance;
+    int step;
+
+    (void)frame;
+    if (shop == NULL) {
+        return;
+    }
+    target = shop->skill_points;
+    if (state->shown_skill_points == target) {
+        return;
+    }
+    /* Converge in a fixed number of frames whatever the gap, so a big purchase
+     * still ticks rather than jumps, and a small one settles quickly. */
+    distance = target - state->shown_skill_points;
+    step = (distance < 0) ? -distance : distance;
+    step = step / RG_UI_SHOP_SP_TICK_FRAMES + 1;
+    state->shown_skill_points = rg_fx_approach(state->shown_skill_points, target, step);
 }
 
 const rg_skill_def_t *rg_ui_shop_slot_skill(const rg_skill_shop_t *shop, const rg_player_t *player,
@@ -29,6 +113,32 @@ const rg_skill_def_t *rg_ui_shop_slot_skill(const rg_skill_shop_t *shop, const r
         return NULL;
     }
     return rg_player_get_skill(player, row);
+}
+
+int rg_ui_shop_build_trait_list(const rg_player_t *player, int *out_ids, int max_count) {
+    int i;
+    int count = 0;
+
+    if (player == NULL || out_ids == NULL || max_count <= 0) {
+        return 0;
+    }
+
+    for (i = 0; i < RG_MAX_CLASSES && count < max_count; i++) {
+        if (rg_player_build_class_count(player, i) > 0) {
+            out_ids[count++] = i;
+        }
+    }
+
+    if (count == 0) {
+        for (i = 0; i < player->active_class_count && count < max_count; i++) {
+            int cid = player->active_classes[i];
+            if (cid >= 0 && cid < RG_MAX_CLASSES) {
+                out_ids[count++] = cid;
+            }
+        }
+    }
+
+    return count;
 }
 
 void rg_ui_shop_open_armor_modal(rg_ui_shop_t *state) {
@@ -117,22 +227,64 @@ rg_ui_shop_command_t rg_ui_shop_handle(rg_ui_shop_t *state, rg_ui_action_t actio
         return rg_ui_shop_handle_gear(state, action);
     }
 
+    {
+        int trait_ids[RG_MAX_CLASSES];
+        state->trait_count = rg_ui_shop_build_trait_list(player, trait_ids, RG_MAX_CLASSES);
+    }
+
     switch (action) {
     case RG_UI_ACTION_LEFT:
-        if (state->row > 0) {
+        if (state->traits_focused) {
+            if (state->trait_index == 0) {
+                state->traits_focused = false;
+                state->column = RG_UI_SHOP_COLUMN_BUILD;
+                state->row = RG_UI_SHOP_ROWS - 1;
+            } else {
+                state->trait_index--;
+            }
+        } else if (state->row > 0) {
             state->row--;
         }
         break;
     case RG_UI_ACTION_RIGHT:
-        if (state->row < RG_UI_SHOP_ROWS - 1) {
+        if (state->traits_focused) {
+            state->traits_focused = false;
+            state->column = RG_UI_SHOP_COLUMN_BUILD;
+            state->row = RG_UI_SHOP_ROWS - 1;
+        } else if (state->row < RG_UI_SHOP_ROWS - 1) {
             state->row++;
         }
         break;
     case RG_UI_ACTION_UP:
+        if (state->traits_focused) {
+            if (state->trait_index == 0) {
+                state->traits_focused = false;
+                state->column = RG_UI_SHOP_COLUMN_BUILD;
+                state->row = RG_UI_SHOP_ROWS - 1;
+            } else {
+                state->trait_index--;
+            }
+        } else if (state->column == RG_UI_SHOP_COLUMN_OFFERS) {
+            state->column = RG_UI_SHOP_COLUMN_BUILD;
+        } else { /* in BUILD */
+            state->column = RG_UI_SHOP_COLUMN_OFFERS;
+        }
+        break;
     case RG_UI_ACTION_DOWN:
-        /* The original toggles between the offer and build columns. */
-        state->column = (state->column == RG_UI_SHOP_COLUMN_OFFERS) ? RG_UI_SHOP_COLUMN_BUILD
-                                                                    : RG_UI_SHOP_COLUMN_OFFERS;
+        if (state->traits_focused) {
+            if (state->trait_index < state->trait_count - 1) {
+                state->trait_index++;
+            }
+        } else if (state->column == RG_UI_SHOP_COLUMN_BUILD) {
+            if (state->row == RG_UI_SHOP_ROWS - 1 && state->trait_count > 0) {
+                state->traits_focused = true;
+                state->trait_index = 0;
+            } else {
+                state->column = RG_UI_SHOP_COLUMN_OFFERS;
+            }
+        } else {
+            state->column = RG_UI_SHOP_COLUMN_BUILD;
+        }
         break;
     case RG_UI_ACTION_CONFIRM:
         if (state->holding) {

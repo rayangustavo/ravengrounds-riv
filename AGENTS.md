@@ -93,6 +93,10 @@ directly below it.
 - **No wall-clock time**, no environment access, no `rand()`, no use of
   uninitialised memory.
 - Allocation only at load time; fixed-size buffers inside the frame loop.
+- **Presentation effects are frame-stamped state**, written on the update path
+  and only read by the renderer (`src/ui/rg_ui_fx.[ch]`, ADR-0008). Never read a
+  clock inside `rg_ui_draw.c`, and never let an effect reach the output card:
+  it may change how a run *looks*, never what it *was*.
 
 If a change can alter a run's outcome, it must be reconstructible from
 `(seed, inputs)`.
@@ -157,8 +161,11 @@ anchored by its own golden fixture. **Phase 4 — the UI — is functionally
 complete**: the pure screen kernels in `src/ui` (menu, race select, shop, battle,
 class draft) and the thin libriv renderer, driven by the `src/riv/rg_app`
 controller; a run is playable start to finish (see
-`docs/decisions/0007-ui-architecture.md`). Only art re-quantisation (Phase 4) and
-the RIV-side seed plumbing (Phase 5) remain. See `docs/roadmap.md`; for the
+`docs/decisions/0007-ui-architecture.md`). **Presentation feedback is in**: the
+screens animate (cursors, gauges, floating damage, screen transitions) through
+frame-stamped effects that provably never reach the outcard
+(`docs/decisions/0008-presentation-effects.md`). Only art re-quantisation (F4)
+and the RIV-side seed plumbing (Phase 5) remain. See `docs/roadmap.md`; for the
 current state and a ready-to-paste
 session kickoff prompt, see `docs/handoff.md`.
 
