@@ -33,34 +33,62 @@ typedef struct {
 #define MFPS 60.0f
 
 static const rg_mnote_t MENU_NOTES[] = {
-    /* low drone */
-    {RIV_WAVEFORM_SAWTOOTH, 0.00f, 0.40f, 0.80f, 0.80f, 110.0f, 118.0f, 0.14f, 0.5f, 0.6f},
-    /* pad */
-    {RIV_WAVEFORM_TRIANGLE, 0.00f, 0.80f, 1.20f, 1.00f, 165.0f, 155.0f, 0.10f, 0.5f, 0.6f},
-    /* breath */
-    {RIV_WAVEFORM_NOISE, 0.00f, 0.40f, 2.00f, 1.60f, 600.0f, 400.0f, 0.06f, 0.5f, 0.5f},
+    /* Drone grave profundo, muito lento */
+    {RIV_WAVEFORM_SAWTOOTH, 0.00f, 1.20f, 3.00f, 2.40f, 82.0f, 88.0f, 0.10f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_SAWTOOTH, 6.00f, 1.00f, 2.80f, 2.20f, 78.0f, 84.0f, 0.09f, 0.5f, 0.65f},
+    /* Pad abafado */
+    {RIV_WAVEFORM_TRIANGLE, 0.00f, 2.00f, 4.00f, 3.00f, 123.0f, 117.0f, 0.08f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_TRIANGLE, 9.00f, 1.80f, 3.60f, 2.80f, 110.0f, 104.0f, 0.07f, 0.5f, 0.65f},
+    /* Respiração/ambiente (bem abafado) */
+    {RIV_WAVEFORM_NOISE, 0.00f, 1.60f, 5.00f, 4.00f, 420.0f, 280.0f, 0.035f, 0.5f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 12.00f, 1.40f, 4.60f, 3.60f, 360.0f, 240.0f, 0.030f, 0.5f, 0.5f},
 };
 static const rg_mnote_t SHOP_NOTES[] = {
-    {RIV_WAVEFORM_SAWTOOTH, 0.00f, 0.60f, 1.20f, 1.00f, 130.0f, 140.0f, 0.12f, 0.5f, 0.6f},
-    {RIV_WAVEFORM_TRIANGLE, 0.80f, 0.20f, 0.60f, 0.40f, 196.0f, 174.0f, 0.09f, 0.5f, 0.6f},
-    {RIV_WAVEFORM_TRIANGLE, 1.60f, 0.20f, 0.60f, 0.40f, 220.0f, 196.0f, 0.08f, 0.5f, 0.6f},
-    {RIV_WAVEFORM_NOISE, 0.00f, 0.40f, 2.00f, 1.20f, 800.0f, 500.0f, 0.05f, 0.5f, 0.5f},
+    /* Drone baixo, estável e tenso */
+    {RIV_WAVEFORM_SAWTOOTH, 0.00f, 1.60f, 3.60f, 3.00f, 98.0f, 104.0f, 0.09f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_SAWTOOTH, 8.00f, 1.40f, 3.20f, 2.80f, 92.0f, 98.0f, 0.085f, 0.5f, 0.65f},
+    /* Plucks graves e espaçados */
+    {RIV_WAVEFORM_TRIANGLE, 2.40f, 0.40f, 1.20f, 1.00f, 147.0f, 131.0f, 0.070f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_TRIANGLE, 7.20f, 0.40f, 1.20f, 0.90f, 131.0f, 123.0f, 0.065f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_TRIANGLE, 12.00f, 0.40f, 1.10f, 0.90f, 139.0f, 123.0f, 0.060f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_TRIANGLE, 16.80f, 0.40f, 1.10f, 0.90f, 131.0f, 117.0f, 0.060f, 0.5f, 0.65f},
+    /* Ambiente frio e abafado */
+    {RIV_WAVEFORM_NOISE, 0.00f, 2.00f, 6.00f, 4.00f, 560.0f, 360.0f, 0.028f, 0.5f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 12.00f, 1.80f, 5.60f, 3.80f, 480.0f, 320.0f, 0.024f, 0.5f, 0.5f},
 };
 static const rg_mnote_t BATTLE_NOTES[] = {
-    {RIV_WAVEFORM_SAWTOOTH, 0.00f, 0.20f, 0.60f, 0.40f, 140.0f, 125.0f, 0.16f, 0.5f, 0.6f},
-    {RIV_WAVEFORM_SQUARE, 0.00f, 0.10f, 0.30f, 0.20f, 165.0f, 147.0f, 0.14f, 0.4f, 0.5f},
-    {RIV_WAVEFORM_NOISE, 0.20f, 0.01f, 0.25f, 0.12f, 1000.0f, 350.0f, 0.09f, 0.5f, 0.5f},
-    {RIV_WAVEFORM_NOISE, 0.60f, 0.01f, 0.25f, 0.12f, 900.0f, 320.0f, 0.08f, 0.5f, 0.5f},
-    {RIV_WAVEFORM_NOISE, 1.00f, 0.01f, 0.25f, 0.12f, 950.0f, 340.0f, 0.08f, 0.5f, 0.5f},
+    /* Drone de pressão, muito mais longo */
+    {RIV_WAVEFORM_SAWTOOTH, 0.00f, 0.80f, 2.40f, 1.80f, 104.0f, 92.0f, 0.13f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_SAWTOOTH, 6.00f, 0.80f, 2.40f, 1.80f, 98.0f, 88.0f, 0.125f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_SAWTOOTH, 12.00f, 0.80f, 2.40f, 1.80f, 92.0f, 84.0f, 0.120f, 0.5f, 0.65f},
+    /* Ostinato grave abafado */
+    {RIV_WAVEFORM_TRIANGLE, 0.00f, 0.60f, 1.60f, 1.20f, 123.0f, 110.0f, 0.090f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_TRIANGLE, 4.00f, 0.60f, 1.60f, 1.20f, 117.0f, 104.0f, 0.085f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_TRIANGLE, 8.00f, 0.60f, 1.60f, 1.20f, 110.0f, 98.0f, 0.085f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_TRIANGLE, 12.00f, 0.60f, 1.60f, 1.20f, 104.0f, 92.0f, 0.080f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_TRIANGLE, 16.00f, 0.60f, 1.60f, 1.20f, 98.0f, 88.0f, 0.080f, 0.5f, 0.65f},
+    /* Tensão textural (muito abafada, espaçada) */
+    {RIV_WAVEFORM_NOISE, 1.60f, 0.10f, 0.80f, 0.60f, 700.0f, 320.0f, 0.050f, 0.5f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 5.60f, 0.10f, 0.80f, 0.60f, 640.0f, 300.0f, 0.048f, 0.5f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 9.60f, 0.10f, 0.80f, 0.60f, 600.0f, 280.0f, 0.046f, 0.5f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 13.60f, 0.10f, 0.80f, 0.60f, 560.0f, 260.0f, 0.044f, 0.5f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 17.60f, 0.10f, 0.80f, 0.60f, 520.0f, 240.0f, 0.042f, 0.5f, 0.5f},
 };
 static const rg_mnote_t DRAFT_NOTES[] = {
-    {RIV_WAVEFORM_TRIANGLE, 0.00f, 0.80f, 1.40f, 1.00f, 147.0f, 138.0f, 0.10f, 0.5f, 0.6f},
-    {RIV_WAVEFORM_SAWTOOTH, 0.00f, 0.60f, 1.20f, 1.00f, 98.0f, 104.0f, 0.09f, 0.5f, 0.6f},
-    {RIV_WAVEFORM_NOISE, 0.00f, 0.40f, 2.00f, 1.20f, 700.0f, 450.0f, 0.05f, 0.5f, 0.5f},
+    /* Ambiente sombrio, lento e espaçado */
+    {RIV_WAVEFORM_SAWTOOTH, 0.00f, 2.00f, 4.00f, 3.20f, 82.0f, 88.0f, 0.080f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_SAWTOOTH, 10.00f, 1.80f, 3.60f, 2.80f, 78.0f, 84.0f, 0.075f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_TRIANGLE, 0.00f, 2.40f, 5.00f, 3.60f, 110.0f, 104.0f, 0.070f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_TRIANGLE, 12.00f, 2.20f, 4.40f, 3.20f, 104.0f, 98.0f, 0.065f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_NOISE, 0.00f, 2.00f, 6.00f, 4.40f, 480.0f, 320.0f, 0.024f, 0.5f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 14.00f, 1.80f, 5.20f, 4.00f, 420.0f, 280.0f, 0.022f, 0.5f, 0.5f},
 };
 static const rg_mnote_t GAMEOVER_NOTES[] = {
-    {RIV_WAVEFORM_SAWTOOTH, 0.00f, 0.60f, 1.00f, 1.00f, 98.0f, 82.0f, 0.12f, 0.5f, 0.6f},
-    {RIV_WAVEFORM_NOISE, 0.00f, 0.60f, 1.40f, 1.20f, 500.0f, 300.0f, 0.07f, 0.5f, 0.5f},
+    /* Drone opressivo, muito lento e descendente */
+    {RIV_WAVEFORM_SAWTOOTH, 0.00f, 2.40f, 6.00f, 5.00f, 78.0f, 65.0f, 0.095f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_SAWTOOTH, 12.00f, 2.20f, 5.60f, 4.80f, 74.0f, 62.0f, 0.090f, 0.5f, 0.65f},
+    {RIV_WAVEFORM_NOISE, 0.00f, 2.40f, 7.00f, 5.60f, 420.0f, 240.0f, 0.040f, 0.5f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 14.00f, 2.20f, 6.40f, 5.20f, 360.0f, 200.0f, 0.036f, 0.5f, 0.5f},
 };
 static const rg_mnote_t VICTORY_ST_NOTES[] = {
     {RIV_WAVEFORM_TRIANGLE, 0.00f, 0.004f, 0.09f, 0.06f, 330.0f, 330.0f, 0.16f, 0.5f, 0.6f},
@@ -77,14 +105,14 @@ static const rg_mnote_t DEFEAT_ST_NOTES[] = {
 #define MNOTES(n) (n), (int)(sizeof(n) / sizeof((n)[0]))
 
 static const rg_mtrack_t TRACKS[RG_MUS_COUNT] = {
-    {NULL, 0, 0, 0, 0.0f},                   /* NONE */
-    {MNOTES(MENU_NOTES), 420, 1, 0.12f},     /* MENU ~7s */
-    {MNOTES(SHOP_NOTES), 540, 1, 0.12f},     /* SHOP ~9s */
-    {MNOTES(BATTLE_NOTES), 360, 1, 0.17f},   /* BATTLE ~6s */
-    {MNOTES(DRAFT_NOTES), 420, 1, 0.10f},    /* DRAFT ~7s */
-    {MNOTES(GAMEOVER_NOTES), 480, 1, 0.11f}, /* GAMEOVER ~8s */
-    {MNOTES(VICTORY_ST_NOTES), 0, 0, 0.15f}, /* stinger */
-    {MNOTES(DEFEAT_ST_NOTES), 0, 0, 0.15f},  /* stinger */
+    {NULL, 0, 0, 0, 0.0f},                     /* NONE */
+    {MNOTES(MENU_NOTES), 1500, 1, 0.100f},     /* MENU ~25.0s */
+    {MNOTES(SHOP_NOTES), 1440, 1, 0.095f},     /* SHOP ~24.0s */
+    {MNOTES(BATTLE_NOTES), 1200, 1, 0.135f},   /* BATTLE ~20.0s */
+    {MNOTES(DRAFT_NOTES), 1440, 1, 0.085f},    /* DRAFT ~24.0s */
+    {MNOTES(GAMEOVER_NOTES), 1500, 1, 0.090f}, /* GAMEOVER ~25.0s */
+    {MNOTES(VICTORY_ST_NOTES), 0, 0, 0.120f},  /* stinger */
+    {MNOTES(DEFEAT_ST_NOTES), 0, 0, 0.120f},   /* stinger */
 };
 
 static void mnote_play(const rg_mnote_t *n, float vol_mul) {

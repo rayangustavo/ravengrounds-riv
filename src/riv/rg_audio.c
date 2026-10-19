@@ -40,40 +40,40 @@ typedef struct {
 
 /* Accept: a short rising blip, the same gesture the cursor makes visible. */
 static const rg_sfx_note_t RG_SFX_CONFIRM_NOTES[] = {
-    {RIV_WAVEFORM_SQUARE, 0.000f, 0.004f, 0.050f, 0.040f, 660.0f, 988.0f, 0.30f, 0.50f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.060f, 0.050f, 360.0f, 440.0f, 0.16f, 0.5f},
 };
 
 /* Backing out: the same blip turned around. */
 static const rg_sfx_note_t RG_SFX_CANCEL_NOTES[] = {
-    {RIV_WAVEFORM_SQUARE, 0.000f, 0.004f, 0.070f, 0.050f, 440.0f, 220.0f, 0.28f, 0.50f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.070f, 0.060f, 320.0f, 220.0f, 0.14f, 0.5f},
 };
 
 /* Coin for the purse: two steps up, the classic two-tone ching. */
 static const rg_sfx_note_t RG_SFX_BUY_NOTES[] = {
-    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.003f, 0.050f, 0.030f, 988.0f, 988.0f, 0.30f, 0.50f},
-    {RIV_WAVEFORM_SQUARE, 0.060f, 0.003f, 0.100f, 0.060f, 1319.0f, 1319.0f, 0.26f, 0.50f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.003f, 0.060f, 0.040f, 440.0f, 440.0f, 0.16f, 0.5f},
+    {RIV_WAVEFORM_TRIANGLE, 0.070f, 0.003f, 0.090f, 0.070f, 523.0f, 523.0f, 0.14f, 0.5f},
 };
 
 /* Selling: the ching run backwards, one step down. */
 static const rg_sfx_note_t RG_SFX_SELL_NOTES[] = {
-    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.003f, 0.060f, 0.050f, 740.0f, 523.0f, 0.28f, 0.50f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.070f, 0.060f, 360.0f, 280.0f, 0.14f, 0.5f},
 };
 
 /* Rerolling the offers: a noise sweep, like cards being shuffled. */
 static const rg_sfx_note_t RG_SFX_REFRESH_NOTES[] = {
-    {RIV_WAVEFORM_NOISE, 0.000f, 0.010f, 0.160f, 0.080f, 3000.0f, 700.0f, 0.22f, 0.50f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.012f, 0.180f, 0.100f, 1200.0f, 500.0f, 0.12f, 0.5f},
 };
 
 /* Marching into battle: a blade scrape answered by a rising call. */
 static const rg_sfx_note_t RG_SFX_FIGHT_NOTES[] = {
-    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.060f, 0.030f, 1800.0f, 600.0f, 0.30f, 0.50f},
-    {RIV_WAVEFORM_SQUARE, 0.040f, 0.005f, 0.140f, 0.080f, 330.0f, 660.0f, 0.30f, 0.50f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.004f, 0.070f, 0.040f, 900.0f, 420.0f, 0.16f, 0.5f},
+    {RIV_WAVEFORM_TRIANGLE, 0.040f, 0.006f, 0.160f, 0.100f, 220.0f, 280.0f, 0.16f, 0.5f},
 };
 
 /* Impact: a noise crack over a low thump, both on the same frame. */
 static const rg_sfx_note_t RG_SFX_HIT_NOTES[] = {
-    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.100f, 0.050f, 1400.0f, 300.0f, 0.40f, 0.50f},
-    {RIV_WAVEFORM_SQUARE, 0.000f, 0.002f, 0.080f, 0.040f, 140.0f, 70.0f, 0.35f, 0.50f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.070f, 0.050f, 900.0f, 360.0f, 0.18f, 0.5f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.002f, 0.060f, 0.040f, 110.0f, 70.0f, 0.16f, 0.5f},
 };
 
 /* A turn that drew no blood: a dry, quiet swish. */
@@ -97,51 +97,51 @@ static const rg_sfx_note_t RG_SFX_DEFEAT_NOTES[] = {
 
 /* UI novos */
 static const rg_sfx_note_t RG_SFX_NAV_NOTES[] = {
-    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.025f, 0.020f, 460.0f, 480.0f, 0.18f, 0.45f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.040f, 0.035f, 280.0f, 300.0f, 0.12f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_PANEL_NOTES[] = {
-    {RIV_WAVEFORM_SQUARE, 0.000f, 0.002f, 0.030f, 0.020f, 450.0f, 520.0f, 0.18f, 0.45f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.040f, 0.030f, 320.0f, 340.0f, 0.12f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_START_NOTES[] = {
-    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.030f, 0.020f, 660.0f, 780.0f, 0.22f, 0.45f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.045f, 0.035f, 360.0f, 420.0f, 0.14f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_SWAP_NOTES[] = {
-    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.025f, 0.015f, 420.0f, 440.0f, 0.16f, 0.45f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.035f, 0.030f, 260.0f, 280.0f, 0.11f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_ARMOR_EQUIP_NOTES[] = {
-    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.030f, 0.020f, 550.0f, 600.0f, 0.20f, 0.45f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.040f, 0.035f, 340.0f, 360.0f, 0.13f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_MODAL_OPEN_NOTES[] = {
-    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.035f, 0.020f, 700.0f, 400.0f, 0.16f, 0.5f},
-    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.030f, 0.020f, 260.0f, 300.0f, 0.14f, 0.45f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.004f, 0.050f, 0.040f, 500.0f, 320.0f, 0.09f, 0.5f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.050f, 0.040f, 220.0f, 240.0f, 0.10f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_MODAL_CLOSE_NOTES[] = {
-    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.025f, 0.015f, 300.0f, 260.0f, 0.14f, 0.45f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.040f, 0.035f, 240.0f, 220.0f, 0.10f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_INSPECT_TOGGLE_NOTES[] = {
-    {RIV_WAVEFORM_PULSE, 0.000f, 0.002f, 0.020f, 0.015f, 380.0f, 390.0f, 0.12f, 0.45f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.035f, 0.030f, 240.0f, 250.0f, 0.09f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_MERGE_NOTES[] = {
-    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.003f, 0.050f, 0.035f, 330.0f, 370.0f, 0.16f, 0.5f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.004f, 0.060f, 0.045f, 280.0f, 320.0f, 0.12f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_INVALID_NOTES[] = {
-    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.020f, 0.010f, 900.0f, 700.0f, 0.16f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.030f, 0.020f, 640.0f, 480.0f, 0.10f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_TRANSITION_NOTES[] = {
-    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.020f, 0.010f, 1000.0f, 500.0f, 0.10f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.030f, 0.020f, 700.0f, 420.0f, 0.07f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_GAMEOVER_ENTER_NOTES[] = {
-    {RIV_WAVEFORM_SAWTOOTH, 0.000f, 0.008f, 0.15f, 0.12f, 220.0f, 110.0f, 0.16f, 0.5f},
-    {RIV_WAVEFORM_NOISE, 0.000f, 0.008f, 0.16f, 0.12f, 500.0f, 300.0f, 0.10f, 0.5f},
+    {RIV_WAVEFORM_SAWTOOTH, 0.000f, 0.010f, 0.20f, 0.16f, 165.0f, 98.0f, 0.14f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.010f, 0.24f, 0.20f, 420.0f, 240.0f, 0.09f, 0.5f},
 };
 
 /* battle novos */
 static const rg_sfx_note_t RG_SFX_BATTLE_START_NOTES[] = {
-    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.060f, 0.030f, 1200.0f, 500.0f, 0.20f, 0.5f},
-    {RIV_WAVEFORM_SQUARE, 0.000f, 0.004f, 0.070f, 0.050f, 200.0f, 260.0f, 0.20f, 0.45f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.004f, 0.070f, 0.050f, 800.0f, 380.0f, 0.14f, 0.5f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.006f, 0.090f, 0.070f, 165.0f, 200.0f, 0.14f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_TURN_EXEC_NOTES[] = {
-    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.025f, 0.015f, 800.0f, 350.0f, 0.16f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.040f, 0.030f, 640.0f, 320.0f, 0.12f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_CAST_PHYS_NOTES[] = {
     {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.040f, 0.020f, 1000.0f, 400.0f, 0.24f, 0.5f},
@@ -168,9 +168,9 @@ static const rg_sfx_note_t RG_SFX_CAST_DEBUFF_NOTES[] = {
     {RIV_WAVEFORM_SAWTOOTH, 0.000f, 0.002f, 0.050f, 0.030f, 390.0f, 220.0f, 0.16f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_HIT_CRIT_NOTES[] = {
-    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.050f, 0.030f, 1600.0f, 450.0f, 0.28f, 0.5f},
-    {RIV_WAVEFORM_SQUARE, 0.000f, 0.002f, 0.045f, 0.025f, 90.0f, 55.0f, 0.26f, 0.45f},
-    {RIV_WAVEFORM_PULSE, 0.010f, 0.002f, 0.030f, 0.020f, 550.0f, 440.0f, 0.18f, 0.45f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.070f, 0.050f, 1000.0f, 360.0f, 0.20f, 0.5f},
+    {RIV_WAVEFORM_TRIANGLE, 0.000f, 0.002f, 0.060f, 0.040f, 82.0f, 55.0f, 0.18f, 0.5f},
+    {RIV_WAVEFORM_TRIANGLE, 0.012f, 0.002f, 0.040f, 0.030f, 330.0f, 280.0f, 0.12f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_BLOCK_NOTES[] = {
     {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.025f, 0.015f, 800.0f, 500.0f, 0.16f, 0.5f},
@@ -180,11 +180,11 @@ static const rg_sfx_note_t RG_SFX_STATUS_APPLY_NOTES[] = {
     {RIV_WAVEFORM_NOISE, 0.000f, 0.002f, 0.035f, 0.020f, 600.0f, 350.0f, 0.16f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_UNIT_DEATH_NOTES[] = {
-    {RIV_WAVEFORM_SAWTOOTH, 0.000f, 0.006f, 0.14f, 0.10f, 500.0f, 150.0f, 0.26f, 0.5f},
-    {RIV_WAVEFORM_NOISE, 0.000f, 0.006f, 0.16f, 0.12f, 700.0f, 300.0f, 0.18f, 0.5f},
+    {RIV_WAVEFORM_SAWTOOTH, 0.000f, 0.008f, 0.20f, 0.16f, 360.0f, 120.0f, 0.20f, 0.5f},
+    {RIV_WAVEFORM_NOISE, 0.000f, 0.008f, 0.24f, 0.20f, 560.0f, 240.0f, 0.14f, 0.5f},
 };
 static const rg_sfx_note_t RG_SFX_LOW_HP_NOTES[] = {
-    {RIV_WAVEFORM_SAWTOOTH, 0.000f, 0.010f, 0.12f, 0.08f, 110.0f, 120.0f, 0.10f, 0.5f},
+    {RIV_WAVEFORM_SAWTOOTH, 0.000f, 0.012f, 0.16f, 0.10f, 92.0f, 104.0f, 0.09f, 0.5f},
 };
 
 #define RG_SFX_NOTES(notes) (notes), (int)(sizeof(notes) / sizeof((notes)[0]))
