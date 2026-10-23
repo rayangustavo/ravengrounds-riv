@@ -12,57 +12,56 @@
 #define OPT_PAL_TEXT 13
 #define OPT_PAL_DIM 11
 #define OPT_PAL_HI 19
+#define OPT_PAL_GOLD 18
+#define OPT_PAL_BORDER 7
+#define OPT_PAL_SHADOW 2
+#define OPT_PAL_TRIM 16
+#define OPT_PAL_PANEL 3
 
 void rg_ui_options_draw(const rg_ui_options_t *opt, uint64_t frame) {
-    int x = 8;
-    int y = 6;
-    int w = 224;
-    int h = 124;
-    int sy = y + 18;
+    int x = 6;
+    int y = 4;
+    int w = 228;
+    int h = 128;
+    int sy = y + 22;
     int i;
     (void)frame;
 
-    /* backdrop already painted; draw framed panel like shop/other screens */
-    extern void rg_ui_draw_panel_frame_ext(int x, int y, int w, int h, uint32_t border);
-    /* use existing panel frame style */
-    /* draw via draw helpers: call through drawing by reusing logic */
-    /* panel */
+    /* panel with frame style */
     {
-        /* shadow */
-        riv_draw_rect_fill(x + 1, y + h, w - 1, 1, 2);
-        riv_draw_rect_fill(x + w, y + 1, 1, h - 1, 2);
+        riv_draw_rect_fill(x + 1, y + h, w - 1, 1, OPT_PAL_SHADOW);
+        riv_draw_rect_fill(x + w, y + 1, 1, h - 1, OPT_PAL_SHADOW);
         riv_draw_rect_fill(x, y, w, h, 0x1c1626);
-        riv_draw_rect_fill(x, y, w, 1, 16);
+        riv_draw_rect_fill(x, y, w, 1, OPT_PAL_TRIM);
         if (w > 2 && h > 2) {
-            riv_draw_rect_fill(x + 1, y + 1, w - 2, 1, 16);
-            riv_draw_rect_fill(x + 1, y + h - 2, w - 2, 1, 2);
-            riv_draw_rect_fill(x + 1, y + 2, 1, h - 4, 16);
-            riv_draw_rect_fill(x + w - 2, y + 2, 1, h - 4, 2);
+            riv_draw_rect_fill(x + 1, y + 1, w - 2, 1, OPT_PAL_TRIM);
+            riv_draw_rect_fill(x + 1, y + h - 2, w - 2, 1, OPT_PAL_SHADOW);
+            riv_draw_rect_fill(x + 1, y + 2, 1, h - 4, OPT_PAL_TRIM);
+            riv_draw_rect_fill(x + w - 2, y + 2, 1, h - 4, OPT_PAL_SHADOW);
         }
     }
 
     /* Title */
-    riv_draw_text("OPTIONS", OPT_FONT_HEAD, RIV_CENTER, 120, y + 6, 1, OPT_PAL_TEXT);
-    /* subtle rule */
-    riv_draw_rect_fill(x + 6, y + 16, w - 12, 1, 7);
+    riv_draw_text("OPTIONS", OPT_FONT_HEAD, RIV_CENTER, 120, y + 10, 1, OPT_PAL_GOLD);
+    riv_draw_rect_fill(x + 10, y + 20, w - 20, 1, OPT_PAL_BORDER);
 
     /* Items */
     const char *labels[RG_OPT_COUNT] = {
-        "Master",   "Music",          "SFX",          "Mute All",       "Screenshake",
-        "UI Flash", "Damage Numbers", "CRT Vignette", "Reset Defaults", "Back",
+        "Master Volume", "Music Volume",   "SFX Volume",   "Mute All",       "Screenshake",
+        "UI Flash",      "Damage Numbers", "CRT Vignette", "Reset Defaults", "Back",
     };
 
     for (i = 0; i < RG_OPT_COUNT; i++) {
         int iy = sy + i * 10;
-        if (iy > y + h - 8) {
+        if (iy > y + h - 4) {
             break;
         }
         if (i == opt->selected) {
-            /* gold marker like UI */
-            riv_draw_text(">", OPT_FONT_BODY, RIV_TOPLEFT, x + 6, iy - 1, 1, OPT_PAL_HI);
-            riv_draw_text(labels[i], OPT_FONT_BODY, RIV_TOPLEFT, x + 16, iy, 1, OPT_PAL_HI);
+            /* gold marker */
+            riv_draw_rect_fill(x + 10, iy - 1, 2, 7, OPT_PAL_HI);
+            riv_draw_text(labels[i], OPT_FONT_BODY, RIV_TOPLEFT, x + 18, iy, 1, OPT_PAL_HI);
         } else {
-            riv_draw_text(labels[i], OPT_FONT_BODY, RIV_TOPLEFT, x + 16, iy, 1, OPT_PAL_DIM);
+            riv_draw_text(labels[i], OPT_FONT_BODY, RIV_TOPLEFT, x + 18, iy, 1, OPT_PAL_TEXT);
         }
 
         /* Values */
@@ -84,15 +83,16 @@ void rg_ui_options_draw(const rg_ui_options_t *opt, uint64_t frame) {
             }
             char buf[16];
             snprintf(buf, sizeof(buf), "%d%%", pct);
-            riv_draw_text(buf, OPT_FONT_BODY, RIV_TOPRIGHT, x + w - 8, iy, 1, OPT_PAL_TEXT);
+            riv_draw_text(buf, OPT_FONT_BODY, RIV_TOPRIGHT, x + w - 12, iy, 1,
+                          opt->selected == i ? OPT_PAL_HI : OPT_PAL_TEXT);
             /* bar */
-            int bx = x + 92;
+            int bx = x + 104;
             int by = iy;
-            int bw = 92;
+            int bw = 86;
             int bh = 2;
             riv_draw_rect_fill(bx, by + 2, bw, bh, 0x1c1626);
-            riv_draw_rect_fill(bx, by + 1, bw, 1, 7);
-            riv_draw_rect_fill(bx, by + 3, bw, 1, 2);
+            riv_draw_rect_fill(bx, by + 1, bw, 1, OPT_PAL_BORDER);
+            riv_draw_rect_fill(bx, by + 3, bw, 1, OPT_PAL_SHADOW);
             int fw = (int)(bw * v + 0.5f);
             if (fw > bw) {
                 fw = bw;
@@ -101,10 +101,10 @@ void rg_ui_options_draw(const rg_ui_options_t *opt, uint64_t frame) {
                 fw = 0;
             }
             if (fw > 0) {
-                riv_draw_rect_fill(bx, by + 2, fw, bh, OPT_PAL_HI);
+                riv_draw_rect_fill(bx, by + 2, fw, bh,
+                                   opt->selected == i ? OPT_PAL_HI : OPT_PAL_GOLD);
             }
-            /* handle */
-            if (opt->selected == i && fw >= 0) {
+            if (opt->selected == i) {
                 int hx = bx + fw;
                 if (hx < bx) {
                     hx = bx;
@@ -112,7 +112,7 @@ void rg_ui_options_draw(const rg_ui_options_t *opt, uint64_t frame) {
                 if (hx > bx + bw - 1) {
                     hx = bx + bw - 1;
                 }
-                riv_draw_rect_fill(hx, by + 1, 1, 4, OPT_PAL_HI);
+                riv_draw_rect_fill(hx - 1, by + 1, 3, 4, OPT_PAL_HI);
             }
         } else if (i >= RG_OPT_MUTED && i <= RG_OPT_CRT_VIGNETTE) {
             const char *onoff = "OFF";
@@ -131,8 +131,9 @@ void rg_ui_options_draw(const rg_ui_options_t *opt, uint64_t frame) {
             if (b) {
                 onoff = "ON";
             }
-            riv_draw_text(onoff, OPT_FONT_BODY, RIV_TOPRIGHT, x + w - 8, iy, 1,
-                          b ? OPT_PAL_HI : OPT_PAL_DIM);
+            riv_draw_text(onoff, OPT_FONT_BODY, RIV_TOPRIGHT, x + w - 12, iy, 1,
+                          (opt->selected == i) ? (b ? OPT_PAL_HI : OPT_PAL_GOLD)
+                                               : (b ? OPT_PAL_TEXT : OPT_PAL_DIM));
         }
         /* actions no value */
     }

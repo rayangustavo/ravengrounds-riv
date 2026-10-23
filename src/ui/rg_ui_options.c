@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "riv/rg_audio.h"
 #include "ui/rg_ui_draw.h"
 #include "ui/rg_ui_text.h"
 
@@ -52,6 +53,7 @@ static void rg_ui_options_apply_step(rg_ui_options_t *opt, float delta) {
         if (*v > 1.0f) {
             *v = 1.0f;
         }
+        rg_audio_play(RG_SFX_NAV);
     }
 }
 
@@ -75,6 +77,7 @@ static void rg_ui_options_toggle_bool(rg_ui_options_t *opt) {
     default:
         break;
     }
+    rg_audio_play(RG_SFX_NAV);
 }
 
 rg_ui_action_t rg_ui_options_handle(rg_ui_options_t *opt, rg_ui_action_t action) {
@@ -85,15 +88,19 @@ rg_ui_action_t rg_ui_options_handle(rg_ui_options_t *opt, rg_ui_action_t action)
     switch (action) {
     case RG_UI_ACTION_UP:
         opt->selected = (opt->selected - 1 + RG_OPT_COUNT) % RG_OPT_COUNT;
+        rg_audio_play(RG_SFX_NAV);
         break;
     case RG_UI_ACTION_DOWN:
         opt->selected = (opt->selected + 1) % RG_OPT_COUNT;
+        rg_audio_play(RG_SFX_NAV);
         break;
     case RG_UI_ACTION_LEFT:
         if (opt->selected <= RG_OPT_SFX) {
             rg_ui_options_apply_step(opt, -0.05f);
         } else if (opt->selected >= RG_OPT_MUTED && opt->selected <= RG_OPT_CRT_VIGNETTE) {
             rg_ui_options_toggle_bool(opt);
+        } else {
+            rg_audio_play(RG_SFX_NAV);
         }
         break;
     case RG_UI_ACTION_RIGHT:
@@ -101,22 +108,29 @@ rg_ui_action_t rg_ui_options_handle(rg_ui_options_t *opt, rg_ui_action_t action)
             rg_ui_options_apply_step(opt, 0.05f);
         } else if (opt->selected >= RG_OPT_MUTED && opt->selected <= RG_OPT_CRT_VIGNETTE) {
             rg_ui_options_toggle_bool(opt);
+        } else {
+            rg_audio_play(RG_SFX_NAV);
         }
         break;
     case RG_UI_ACTION_CONFIRM:
     case RG_UI_ACTION_FIGHT:
         if (opt->selected == RG_OPT_RESET_DEFAULTS) {
             rg_ui_options_set_defaults(opt);
+            rg_audio_play(RG_SFX_NAV);
             break;
         }
         if (opt->selected == RG_OPT_BACK) {
+            rg_audio_play(RG_SFX_NAV);
             return RG_UI_ACTION_CANCEL;
         }
         if (opt->selected >= RG_OPT_MUTED && opt->selected <= RG_OPT_CRT_VIGNETTE) {
             rg_ui_options_toggle_bool(opt);
+            break;
         }
+        rg_audio_play(RG_SFX_NAV);
         break;
     case RG_UI_ACTION_CANCEL:
+        rg_audio_play(RG_SFX_NAV);
         return RG_UI_ACTION_CANCEL;
     default:
         break;
