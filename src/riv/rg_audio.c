@@ -241,7 +241,23 @@ static void rg_audio_note(const rg_sfx_note_t *note) {
     desc.release = note->release;
     desc.start_frequency = note->start_hz;
     desc.end_frequency = note->end_hz;
-    desc.amplitude = note->amplitude;
+    {
+        const rg_audio_vol_t *v = rg_audio_get_vol();
+        float eff = note->amplitude;
+        if (v != NULL) {
+            eff = note->amplitude * v->sfx * v->master;
+            if (v->muted) {
+                eff = 0.0f;
+            }
+        }
+        if (eff > 1.0f) {
+            eff = 1.0f;
+        }
+        if (eff < 0.0f) {
+            eff = 0.0f;
+        }
+        desc.amplitude = eff;
+    }
     desc.sustain_level = 0.5f; /* within (0.0, 1.0] as the API requires */
     desc.duty_cycle = note->duty_cycle;
     desc.pan = 0.0f;

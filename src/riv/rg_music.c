@@ -4,6 +4,8 @@
 
 #include <riv.h>
 
+#include "riv/rg_audio.h"
+
 /*
  * Procedural dark-fantasy loops/stingers via riv_waveform.
  * Floats are allowed here (presentation-only). Volumes are conservative.
@@ -126,11 +128,23 @@ static void mnote_play(const rg_mnote_t *n, float vol_mul) {
     d.release = n->release;
     d.start_frequency = n->start_hz;
     d.end_frequency = n->end_hz;
-    d.amplitude = n->amplitude * vol_mul;
-    if (d.amplitude > 1.0f)
-        d.amplitude = 1.0f;
-    if (d.amplitude < 0.0f)
-        d.amplitude = 0.0f;
+    {
+        const rg_audio_vol_t *v = rg_audio_get_vol();
+        float eff = n->amplitude * vol_mul;
+        if (v != NULL) {
+            eff = eff * v->music * v->master;
+            if (v->muted) {
+                eff = 0.0f;
+            }
+        }
+        if (eff > 1.0f) {
+            eff = 1.0f;
+        }
+        if (eff < 0.0f) {
+            eff = 0.0f;
+        }
+        d.amplitude = eff;
+    }
     d.sustain_level = n->sustain_level;
     d.duty_cycle = n->duty_cycle;
     d.pan = 0.0f;

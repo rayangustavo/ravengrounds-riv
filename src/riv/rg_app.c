@@ -173,6 +173,11 @@ void rg_ui_app_init(rg_ui_app_t *app, const rg_database_t *database, uint64_t fr
     app->seed = seed;
     app->frame = frame;
     rg_music_init(&app->music);
+    app->audio_vol.master = 0.90f;
+    app->audio_vol.music = 0.70f;
+    app->audio_vol.sfx = 0.95f;
+    app->audio_vol.muted = false;
+    rg_audio_set_vol(&app->audio_vol);
     /* Boot straight into the menu: `enter_menu` runs through `set_screen`, so
      * the first frame already carries a `screen_frame` for the curtain to open
      * from and arms the input lock like any later screen change does. */
@@ -320,6 +325,25 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
     locked = frame < app->input_lock_until;
     if (locked) {
         action = RG_UI_ACTION_NONE;
+    }
+
+    /* Global ESC to open/close Options */
+    if (riv != NULL && riv->keys[RIV_KEYCODE_ESCAPE].press) {
+        if (app->screen == RG_UI_SCREEN_OPTIONS) {
+            rg_ui_app_set_screen(app, app->options_prev_screen);
+            rg_audio_set_vol(&app->audio_vol);
+            return;
+        }
+        if (app->screen == RG_UI_SCREEN_SHOP && app->shop_view.armor_modal) {
+            /* let shop handle cancel */
+        } else if (!locked) {
+            app->options_prev_screen = app->screen;
+            rg_ui_options_init(&app->options, frame);
+            app->options.vol = app->audio_vol;
+            rg_ui_app_set_screen(app, RG_UI_SCREEN_OPTIONS);
+            rg_audio_set_vol(&app->audio_vol);
+            return;
+        }
     }
 
     switch (app->screen) {
@@ -493,6 +517,15 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
             rg_ui_app_enter_menu(app, frame);
         }
         break;
+    case RG_UI_SCREEN_OPTIONS: {
+        rg_ui_action_t ores = rg_ui_options_handle(&app->options, action);
+        app->audio_vol = app->options.vol;
+        rg_audio_set_vol(&app->audio_vol);
+        if (ores == RG_UI_ACTION_CANCEL) {
+            rg_ui_app_set_screen(app, app->options_prev_screen);
+        }
+        break;
+    }
     default:
         break;
     }
@@ -517,6 +550,10 @@ void rg_ui_app_draw(const rg_ui_app_t *app, uint64_t frame) {
         break;
     case RG_UI_SCREEN_GAME_OVER:
         rg_ui_draw_game_over(&app->run, frame);
+        break;
+    case RG_UI_SCREEN_OPTIONS:
+        extern void rg_ui_options_draw(const rg_ui_options_t *opt, uint64_t frame);
+        rg_ui_options_draw(&app->options, frame);
         break;
     default:
         break;

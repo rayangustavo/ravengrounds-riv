@@ -1,6 +1,8 @@
 #ifndef RG_AUDIO_H
 #define RG_AUDIO_H
 
+#include <stdbool.h>
+
 /*
  * Presentation audio (plan F6).
  *
@@ -61,5 +63,15 @@ typedef enum {
 /* Queues the effect's waveform(s) for the current frame. Safe to call more
  * than once per frame; unknown ids are ignored. */
 void rg_audio_play(rg_sfx_t sfx);
+
+typedef struct {
+    float master;
+    float music;
+    float sfx;
+    bool muted;
+} rg_audio_vol_t;
+
+void rg_audio_set_vol(const rg_audio_vol_t *v);
+const rg_audio_vol_t *rg_audio_get_vol(void);
 
 #endif /* RG_AUDIO_H */

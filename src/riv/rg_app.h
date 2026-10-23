@@ -12,6 +12,7 @@
 #include "ui/rg_ui_battle.h"
 #include "ui/rg_ui_class_draft.h"
 #include "ui/rg_ui_menu.h"
+#include "ui/rg_ui_options.h"
 #include "ui/rg_ui_race_select.h"
 #include "ui/rg_ui_shop.h"
 
@@ -35,6 +36,7 @@ typedef struct {
     rg_ui_shop_t shop_view;
     rg_ui_battle_t battle_view;
     rg_ui_class_draft_t class_draft;
+    rg_ui_options_t options;
 
     rg_game_run_t run;
     rg_battle_t battle;
@@ -55,6 +57,8 @@ typedef struct {
 
     /* Deterministic music state */
     rg_music_state_t music;
+    rg_ui_screen_t options_prev_screen;
+    rg_audio_vol_t audio_vol;
     int last_player_hp;
     int last_enemy_hp;
     bool low_hp_warned;

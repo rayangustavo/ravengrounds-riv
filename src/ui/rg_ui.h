@@ -51,6 +51,7 @@ typedef enum {
     RG_UI_SCREEN_BATTLE,
     RG_UI_SCREEN_CLASS_DRAFT,
     RG_UI_SCREEN_GAME_OVER,
+    RG_UI_SCREEN_OPTIONS,
     RG_UI_SCREEN_COUNT
 } rg_ui_screen_t;
 
