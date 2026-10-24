@@ -551,10 +551,13 @@ void rg_ui_app_draw(const rg_ui_app_t *app, uint64_t frame) {
     case RG_UI_SCREEN_GAME_OVER:
         rg_ui_draw_game_over(&app->run, frame);
         break;
-    case RG_UI_SCREEN_OPTIONS:
+    case RG_UI_SCREEN_OPTIONS: {
+        extern void rg_ui_draw_clear(void);
+        rg_ui_draw_clear();
         extern void rg_ui_options_draw(const rg_ui_options_t *opt, uint64_t frame);
         rg_ui_options_draw(&app->options, frame);
         break;
+    }
     default:
         break;
     }

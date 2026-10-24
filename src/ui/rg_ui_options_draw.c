@@ -31,7 +31,7 @@ void rg_ui_options_draw(const rg_ui_options_t *opt, uint64_t frame) {
     {
         riv_draw_rect_fill(x + 1, y + h, w - 1, 1, OPT_PAL_SHADOW);
         riv_draw_rect_fill(x + w, y + 1, 1, h - 1, OPT_PAL_SHADOW);
-        riv_draw_rect_fill(x, y, w, h, 0x1c1626);
+        riv_draw_rect_fill(x, y, w, h, 0x241d31);
         riv_draw_rect_fill(x, y, w, 1, OPT_PAL_TRIM);
         if (w > 2 && h > 2) {
             riv_draw_rect_fill(x + 1, y + 1, w - 2, 1, OPT_PAL_TRIM);
@@ -90,7 +90,7 @@ void rg_ui_options_draw(const rg_ui_options_t *opt, uint64_t frame) {
             int by = iy;
             int bw = 86;
             int bh = 2;
-            riv_draw_rect_fill(bx, by + 2, bw, bh, 0x1c1626);
+            riv_draw_rect_fill(bx, by + 2, bw, bh, 0x14101c);
             riv_draw_rect_fill(bx, by + 1, bw, 1, OPT_PAL_BORDER);
             riv_draw_rect_fill(bx, by + 3, bw, 1, OPT_PAL_SHADOW);
             int fw = (int)(bw * v + 0.5f);

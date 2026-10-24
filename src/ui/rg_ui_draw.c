@@ -329,7 +329,8 @@ static void rg_ui_draw_stat_line(int x, int y, rg_ui_stat_t stat, rg_fx_t value)
  * flat background colour instead of aborting the frame (AGENTS.md gotcha).
  */
 static const char *const RG_UI_BACKDROP_FILES[RG_UI_SCREEN_COUNT] = {
-    "bg_menu.png", "bg_race.png", "bg_shop.png", "bg_battle.png", "bg_draft.png", "bg_over.png",
+    "bg_menu.png",  "bg_race.png", "bg_shop.png", "bg_battle.png",
+    "bg_draft.png", "bg_over.png", "bg_menu.png",
 };
 
 static uint64_t rg_ui_backdrop_image(rg_ui_screen_t screen) {
