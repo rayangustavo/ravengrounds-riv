@@ -340,6 +340,8 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
             app->options_prev_screen = app->screen;
             rg_ui_options_init(&app->options, frame);
             app->options.vol = app->audio_vol;
+            rg_ui_options_init(&app->options, frame);
+            app->options.vol = app->audio_vol;
             rg_ui_app_set_screen(app, RG_UI_SCREEN_OPTIONS);
             rg_audio_set_vol(&app->audio_vol);
             return;
@@ -518,7 +520,7 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
         }
         break;
     case RG_UI_SCREEN_OPTIONS: {
-        rg_ui_action_t ores = rg_ui_options_handle(&app->options, action);
+        rg_ui_action_t ores = rg_ui_options_handle(&app->options, action, frame);
         app->audio_vol = app->options.vol;
         rg_audio_set_vol(&app->audio_vol);
         if (ores == RG_UI_ACTION_CANCEL) {
@@ -551,13 +553,9 @@ void rg_ui_app_draw(const rg_ui_app_t *app, uint64_t frame) {
     case RG_UI_SCREEN_GAME_OVER:
         rg_ui_draw_game_over(&app->run, frame);
         break;
-    case RG_UI_SCREEN_OPTIONS: {
-        extern void rg_ui_draw_clear(void);
-        rg_ui_draw_clear();
-        extern void rg_ui_options_draw(const rg_ui_options_t *opt, uint64_t frame);
-        rg_ui_options_draw(&app->options, frame);
+    case RG_UI_SCREEN_OPTIONS:
+        rg_ui_draw_options(&app->options, frame);
         break;
-    }
     default:
         break;
     }

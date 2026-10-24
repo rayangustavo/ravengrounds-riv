@@ -30,6 +30,7 @@ void rg_ui_draw_battle(const rg_ui_battle_t *state, const rg_game_run_t *run,
 void rg_ui_draw_class_draft(const rg_ui_class_draft_t *state, const rg_game_run_t *run,
                             uint64_t frame);
 void rg_ui_draw_game_over(const rg_game_run_t *run, uint64_t frame);
+void rg_ui_draw_options(const rg_ui_options_t *opt, uint64_t frame);
 
 static void rg_ui_draw_panel_frame(int x, int y, int w, int h, uint32_t border);
 
