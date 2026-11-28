@@ -121,13 +121,15 @@ and `make format` leaves no diff.
     (after `git pull`), commit there, push the branch (`git push -u origin
     <branch>`), and **open a Pull Request (PR) to `develop` on GitHub** — do
     **not** merge locally into `develop` unless explicitly asked.
-  - Merge PRs on GitHub using **"Create a merge commit"** (preserves granular
-    history for open-source / building in public), then sync local `develop`
-    (`git checkout develop && git pull`) and delete the local branch.
-  - `release/<version>`: branch from `develop`, open PR into `main` (tag) and
-    `develop`.
-  - `hotfix/<name>`: branch from `main`, open PR into `main` (tag) and
-    `develop`.
+  - Merge ephemeral branches (`feature/*`, `fix/*`, `docs/*`) into `develop`
+    using **"Squash and merge"** (keeps `develop` linear and clean — one
+    commit per PR — while preserving the PR thread and commit history publicly
+    on GitHub), then sync local `develop` (`git checkout develop && git pull`)
+    and delete the local branch.
+  - `release/<version>`: branch from `develop`, open PR into `main` (tag,
+    merged with **"Create a merge commit"**) and `develop`.
+  - `hotfix/<name>`: branch from `main`, open PR into `main` (tag, merged with
+    **"Create a merge commit"**) and `develop`.
 
 - **C style:** `.clang-format` (LLVM base, 4-space indent, 100 columns).
   Header guards `RG_<MODULE>_H`.
