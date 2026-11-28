@@ -170,6 +170,7 @@ Restrições inegociáveis:
 - Sem ponto flutuante em resultados resolvidos; sem tempo de parede; sem rand()
   global — toda aleatoriedade via PRNG semeado passado pelo chamador.
 - Commits convencionais e granulares; formate com clang-format 23.1.3 (make format).
+- Siga Gitflow (`feature/*` / `fix/*` a partir de `develop`, nunca commite direto na `main`) e inclua `Co-authored-by: Antigravity (Gemini) <noreply@google.com>` nos commits da IA.
 
 Comece propondo um plano curto (arquivos, structs, casos de teste) e aguarde meu
 OK antes de escrever código.
@@ -181,6 +182,7 @@ OK antes de escrever código.
 - No floating point in resolved outcomes; no wall-clock; no global `rand()` —
   randomness only through an explicit, seeded PRNG passed by the caller.
 - Conventional, granular commits; format with `clang-format` 23.1.3.
+- Follow Gitflow (`feature/*` / `fix/*` off `develop`; never commit directly to `main`) and add `Co-authored-by: Antigravity (Gemini) <noreply@google.com>` to AI-authored commits.
 
 ## Open decisions to confirm
 
