@@ -4,6 +4,7 @@
 *.outcard
 *.o
 *.elf
+/.build/
 
 # Compiled native test binaries (keep the .c/.h sources)
 tests/test_*
