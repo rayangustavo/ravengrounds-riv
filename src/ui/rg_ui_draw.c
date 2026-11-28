@@ -1076,7 +1076,7 @@ static void rg_ui_draw_shop_tabs(const rg_ui_shop_t *state) {
         int w;
     } tabs[RG_UI_SHOP_PAGE_COUNT] = {
         {"MARKET", 3, 40},
-        {"HERO & GEAR", 45, 64},
+        {"GEAR", 45, 32},
     };
     int adv = rg_ui_font_advance(RG_UI_FONT_BODY);
     int i;
@@ -1098,7 +1098,7 @@ static void rg_ui_draw_shop_tabs(const rg_ui_shop_t *state) {
         riv_draw_rect_fill(x + 1, top, w - 2, 1, border);
         riv_draw_rect_fill(x, top + 1, 1, h - 1, border);
         riv_draw_rect_fill(x + w - 1, top + 1, 1, h - 1, border);
-        riv_draw_text(tabs[i].label, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, text_y, 1, text_col);
+        riv_draw_text(tabs[i].label, RG_UI_FONT_BODY, RIV_TOP, x + w / 2, text_y, 1, text_col);
     }
 
     riv_draw_text("Q/E", RG_UI_FONT_BODY, RIV_TOPRIGHT, RG_UI_SCREEN_WIDTH - 4 - 4 * adv, 13, 1,
