@@ -114,14 +114,20 @@ and `make format` leaves no diff.
 - **Authorship:** When the repository owner (`Rayan Lima <rayangustavo@id.uff.br>`)
   writes the code, they are the `Author`. When AI (Antigravity / Gemini) writes
   the code, set `Author` to `Antigravity (Gemini) <noreply@google.com>`.
-- **Gitflow (mandatory — follow automatically without being asked):**
+- **Gitflow & GitHub PRs (mandatory — follow automatically without being asked):**
   - Check `git branch --show-current` before committing or starting work.
-  - **Never** commit directly to `main`.
-  - Branch `feature/<name>` or `fix/<name>` from `develop`, commit there, and
-    merge back into `develop` (or open a PR to `develop`).
-  - `release/<version>`: branch from `develop`, merge into `main` (tag) and
+  - **Never** commit directly to `main` or `develop`.
+  - Branch `feature/<name>`, `fix/<name>`, or `docs/<name>` from `develop`
+    (after `git pull`), commit there, push the branch (`git push -u origin
+    <branch>`), and **open a Pull Request (PR) to `develop` on GitHub** — do
+    **not** merge locally into `develop` unless explicitly asked.
+  - Merge PRs on GitHub using **"Create a merge commit"** (preserves granular
+    history for open-source / building in public), then sync local `develop`
+    (`git checkout develop && git pull`) and delete the local branch.
+  - `release/<version>`: branch from `develop`, open PR into `main` (tag) and
     `develop`.
-  - `hotfix/<name>`: branch from `main`, merge into `main` (tag) and `develop`.
+  - `hotfix/<name>`: branch from `main`, open PR into `main` (tag) and
+    `develop`.
 
 - **C style:** `.clang-format` (LLVM base, 4-space indent, 100 columns).
   Header guards `RG_<MODULE>_H`.
