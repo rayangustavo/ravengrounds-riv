@@ -84,7 +84,6 @@ tests; only `rg_ui_draw` and `src/riv` talk to libriv (see ADR-0007).
 - Balance pass, iterating on the CSVs with the dashboard (`make dashboard`).
 - Polish (audio, feedback).
 - Submit the cartridge to RIVES.
-- Publish the build-in-public devlog.
 
 ## Beyond the cartridge (application layer)
 

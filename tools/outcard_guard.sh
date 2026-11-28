@@ -13,7 +13,7 @@ set -eu
 
 FRAME=${1:-150}
 CART=${2:-ravengrounds.sqfs}
-WORK=${3:-$(mktemp -d /tmp/outcard_guard.XXXXXX)}
+WORK=${3:-$(mktemp -d "${TMPDIR:-/tmp}/outcard_guard.XXXXXX")}
 
 if [ ! -f "$CART" ]; then
     echo "outcard_guard: missing cartridge $CART (run make build first)" >&2

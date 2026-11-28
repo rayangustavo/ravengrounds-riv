@@ -30,6 +30,9 @@ tests/test_*
 __pycache__/
 *.pyc
 
+# Local development logs (kept out of version control)
+docs/devlog/
+
 # OS
 .DS_Store
 Thumbs.db

@@ -120,8 +120,7 @@ static void oversized_input_is_bounded(void) {
 static void format_emits_canonical_hex(void) {
     char text[RG_RUN_SEED_HEX_MAX];
 
-    RG_CHECK_EQ_INT(rg_run_seed_format(text, sizeof(text), UINT64_C(0x524156454E465245)),
-                    18);
+    RG_CHECK_EQ_INT(rg_run_seed_format(text, sizeof(text), UINT64_C(0x524156454E465245)), 18);
     RG_CHECK_STR_EQ(text, "0x524156454e465245");
 
     RG_CHECK_EQ_INT(rg_run_seed_format(text, sizeof(text), 0), 18);
