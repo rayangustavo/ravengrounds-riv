@@ -137,7 +137,7 @@ static void shop_note_move_treats_a_page_flip_as_forward(void) {
 
     rg_ui_shop_init(&state);
     before = rg_ui_shop_cursor(&state);
-    state.page = RG_UI_SHOP_PAGE_GEAR;
+    state.page = RG_UI_SHOP_PAGE_HERO_GEAR;
     rg_ui_shop_note_move(&state, before, 7);
     RG_CHECK_EQ_INT(state.move_frame, 7);
     RG_CHECK_EQ_INT(state.move_dir, 1);

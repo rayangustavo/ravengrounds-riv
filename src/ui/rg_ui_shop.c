@@ -23,8 +23,6 @@ void rg_ui_shop_init(rg_ui_shop_t *state) {
     state->action_column = RG_UI_SHOP_COLUMN_OFFERS;
     state->shown_skill_points = 0;
     state->details = false;
-    state->trait_index = 0;
-    state->trait_count = 0;
 }
 
 rg_ui_shop_cursor_t rg_ui_shop_cursor(const rg_ui_shop_t *state) {
@@ -34,7 +32,6 @@ rg_ui_shop_cursor_t rg_ui_shop_cursor(const rg_ui_shop_t *state) {
     cursor.column = state->column;
     cursor.row = state->row;
     cursor.gear_row = state->gear_row;
-    cursor.trait_index = state->trait_index;
     return cursor;
 }
 
@@ -48,18 +45,12 @@ void rg_ui_shop_note_move(rg_ui_shop_t *state, rg_ui_shop_cursor_t before, uint6
         state->move_frame = frame;
         return;
     }
-    if (state->page == RG_UI_SHOP_PAGE_GEAR) {
+    if (state->page == RG_UI_SHOP_PAGE_HERO_GEAR) {
         if (state->gear_row == before.gear_row) {
             return;
         }
         before_pos = before.gear_row;
         after_pos = state->gear_row;
-    } else if (state->page == RG_UI_SHOP_PAGE_HERO) {
-        if (state->trait_index == before.trait_index) {
-            return;
-        }
-        before_pos = before.trait_index;
-        after_pos = state->trait_index;
     } else {
         if (state->row == before.row && state->column == before.column) {
             return;
@@ -183,42 +174,8 @@ static rg_ui_shop_command_t rg_ui_shop_handle_armor(rg_ui_shop_t *state, rg_ui_a
     return command;
 }
 
-/* The hero page is a sheet with a navigable traits list: UP/DOWN moves the
- * trait cursor, and ENTER starts the fight. */
-static rg_ui_shop_command_t rg_ui_shop_handle_hero(rg_ui_shop_t *state, rg_ui_action_t action,
-                                                   const rg_player_t *player) {
-    rg_ui_shop_command_t command = {RG_UI_SHOP_COMMAND_NONE, -1, -1};
-    int trait_ids[RG_MAX_CLASSES];
-
-    state->trait_count = rg_ui_shop_build_trait_list(player, trait_ids, RG_MAX_CLASSES);
-    if (state->trait_count <= 0) {
-        state->trait_index = 0;
-    } else if (state->trait_index >= state->trait_count) {
-        state->trait_index = state->trait_count - 1;
-    }
-
-    switch (action) {
-    case RG_UI_ACTION_UP:
-        if (state->trait_index > 0) {
-            state->trait_index--;
-        }
-        break;
-    case RG_UI_ACTION_DOWN:
-        if (state->trait_index + 1 < state->trait_count) {
-            state->trait_index++;
-        }
-        break;
-    case RG_UI_ACTION_FIGHT:
-        command.kind = RG_UI_SHOP_COMMAND_FIGHT;
-        break;
-    default:
-        break;
-    }
-    return command;
-}
-
-/* The gear page is a sheet, not a market: it only moves its own cursor (and
- * still honours the fight shortcut, so ENTER works on every tab). */
+/* The hero & gear page is a sheet, not a market: it only moves its own cursor
+ * (and still honours the fight shortcut, so ENTER works on every tab). */
 static rg_ui_shop_command_t rg_ui_shop_handle_gear(rg_ui_shop_t *state, rg_ui_action_t action) {
     rg_ui_shop_command_t command = {RG_UI_SHOP_COMMAND_NONE, -1, -1};
 
@@ -263,10 +220,7 @@ rg_ui_shop_command_t rg_ui_shop_handle(rg_ui_shop_t *state, rg_ui_action_t actio
         break;
     }
 
-    if (state->page == RG_UI_SHOP_PAGE_HERO) {
-        return rg_ui_shop_handle_hero(state, action, player);
-    }
-    if (state->page == RG_UI_SHOP_PAGE_GEAR) {
+    if (state->page == RG_UI_SHOP_PAGE_HERO_GEAR) {
         return rg_ui_shop_handle_gear(state, action);
     }
 
