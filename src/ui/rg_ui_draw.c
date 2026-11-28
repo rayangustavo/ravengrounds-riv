@@ -597,7 +597,7 @@ void rg_ui_draw_race_select(const rg_ui_race_select_t *state, uint64_t frame) {
  * reference resolution stays a presentation concern (ADR-0007).
  */
 #define RG_UI_SHOP_ROW_H 14
-#define RG_UI_SHOP_HEADER_Y 2
+#define RG_UI_SHOP_HEADER_Y 1
 /* Single-line footer shared across all shop tabs and the armor reward view. */
 #define RG_UI_SHOP_KEY_Y 128 /* centered inside y=126..135 footer strip */
 
@@ -971,7 +971,8 @@ static void rg_ui_draw_shop_header(const rg_ui_shop_t *state, const rg_game_run_
     bool has_icons = (rg_ui_chrome_sheet() != 0);
     int icon_y = 1;
 
-    riv_draw_rect_fill(0, 0, RG_UI_SCREEN_WIDTH, 10, RG_UI_PAL_SHADOW);
+    riv_draw_rect_fill(0, 0, RG_UI_SCREEN_WIDTH, 9, RG_UI_PAL_SHADOW);
+    riv_draw_rect_fill(0, 9, RG_UI_SCREEN_WIDTH, 1, RG_UI_PAL_BORDER);
 
     if (has_icons) {
         rg_ui_draw_chrome_icon(RG_UI_CHROME_TROPHY, 4, icon_y);
@@ -1065,8 +1066,8 @@ static void rg_ui_draw_footer_hints(const rg_ui_key_hint_t *hints, int count, in
 }
 
 /*
- * Top tab bar (y=10..19) shared by both shop pages, plus a divider rule at
- * y=20.
+ * Folder-style tab bar (y=11..20) shared by both shop pages, sitting 1px below
+ * the header divider (y=9) with the active tab breaking the baseline at y=20.
  */
 static void rg_ui_draw_shop_tabs(const rg_ui_shop_t *state) {
     static const struct {
@@ -1074,26 +1075,36 @@ static void rg_ui_draw_shop_tabs(const rg_ui_shop_t *state) {
         int x;
         int w;
     } tabs[RG_UI_SHOP_PAGE_COUNT] = {
-        {"MARKET", 3, 38},
-        {"HERO & GEAR", 43, 62},
+        {"MARKET", 3, 40},
+        {"HERO & GEAR", 45, 64},
     };
+    int adv = rg_ui_font_advance(RG_UI_FONT_BODY);
     int i;
+
+    riv_draw_rect_fill(3, 20, RG_UI_SCREEN_WIDTH - 6, 1, RG_UI_PAL_BORDER);
 
     for (i = 0; i < RG_UI_SHOP_PAGE_COUNT; i++) {
         bool active = (state->page == i);
+        int top = active ? 11 : 12;
+        int h = active ? 10 : 8;
+        int text_y = active ? 13 : 14;
+        int x = tabs[i].x;
+        int w = tabs[i].w;
         uint32_t border = rg_ui_color(active ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_BORDER);
+        uint32_t fill = active ? rg_ui_color(RG_UI_COLOR_PANEL) : RG_UI_PAL_SHADOW;
         uint32_t text_col = rg_ui_color(active ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_TEXT_DIM);
 
-        riv_draw_rect_fill(tabs[i].x, 10, tabs[i].w, 10,
-                           rg_ui_color(active ? RG_UI_COLOR_PANEL : RG_UI_COLOR_BG));
-        riv_draw_rect_line(tabs[i].x, 10, tabs[i].w, 10, border);
-        riv_draw_text(tabs[i].label, RG_UI_FONT_BODY, RIV_CENTER, tabs[i].x + tabs[i].w / 2, 12, 1,
-                      text_col);
+        riv_draw_rect_fill(x + 1, top + 1, w - 2, h - 1, fill);
+        riv_draw_rect_fill(x + 1, top, w - 2, 1, border);
+        riv_draw_rect_fill(x, top + 1, 1, h - 1, border);
+        riv_draw_rect_fill(x + w - 1, top + 1, 1, h - 1, border);
+        riv_draw_text(tabs[i].label, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, text_y, 1, text_col);
     }
 
-    riv_draw_text("Q/E: TAB", RG_UI_FONT_BODY, RIV_TOPRIGHT, RG_UI_SCREEN_WIDTH - 3, 12, 1,
+    riv_draw_text("Q/E", RG_UI_FONT_BODY, RIV_TOPRIGHT, RG_UI_SCREEN_WIDTH - 4 - 4 * adv, 13, 1,
                   rg_ui_color(RG_UI_COLOR_GOLD));
-    riv_draw_rect_fill(3, 20, RG_UI_SCREEN_WIDTH - 6, 1, RG_UI_PAL_BORDER);
+    riv_draw_text(":TAB", RG_UI_FONT_BODY, RIV_TOPRIGHT, RG_UI_SCREEN_WIDTH - 4, 13, 1,
+                  rg_ui_color(RG_UI_COLOR_TEXT_DIM));
 }
 
 /*
