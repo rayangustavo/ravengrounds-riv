@@ -39,20 +39,17 @@
 #define RG_UI_PAL_MP 30        /* arcane3 #5a78c0 arcane blue           */
 
 /*
- * Canonical colour per stat, taken from the original's StatPresentation
- * service (`src/ui/common/stat_presentation.gd` in the Godot project): HP lime
- * green, MP mana blue, ATK amber orange, MAG arcane violet, DEF warm gold, RES
- * coral rose, SPD sky cyan, CRIT crimson.
+ * Canonical colour per stat: HP lime green, MP mana blue, ATK amber orange,
+ * MAG arcane violet, DEF warm gold, RES coral rose, SPD sky cyan, CRIT crimson.
  *
  * The cartridge draws from the fixed 30-colour dark-fantasy ramp
  * (tools/rg_palette.py) rather than free RGB, so each reference hue snaps to
- * its nearest ramp colour. Two land on the same index: the original paints MP
- * and SPD as near-identical azures (#3898ec / #2890dc) and the ramp holds no
- * second readable blue. RES takes the coral one step above CRIT's crimson
- * instead of the reference's lighter rose, which is too pale for a 4x6 glyph.
- * These are *text* colours only — the original styles stat labels with them
- * and never the gauges, and neither do we: the HP/MP bars keep the battle
- * HUD's crimson/blue.
+ * its nearest ramp colour. Two land on the same index: MP and SPD target
+ * near-identical azures (#3898ec / #2890dc) and the ramp holds no second
+ * readable blue. RES takes the coral one step above CRIT's crimson instead of
+ * a lighter rose, which is too pale for a 4x6 glyph. These are *text* colours
+ * only — they style stat labels and never the gauges: the HP/MP bars keep the
+ * battle HUD's crimson/blue.
  */
 #define RG_UI_PAL_STAT_HP 27   /* moss3   #7fae3a <- HP   #47f641       */
 #define RG_UI_PAL_STAT_MP 30   /* arcane3 #5a78c0 <- MP   #3898ec       */
@@ -63,8 +60,8 @@
 #define RG_UI_PAL_STAT_SPD 30  /* arcane3 #5a78c0 <- SPD  #2890dc       */
 #define RG_UI_PAL_STAT_CRIT 23 /* blood4  #d43a3a <- CRIT #e74c3c       */
 
-/* The one skill-effect colour that is not a stat colour: the original paints
- * the Weak debuff a neutral grey (#95a5a6). */
+/* The one skill-effect colour that is not a stat colour: Weak is painted
+ * in a neutral grey (#95a5a6). */
 #define RG_UI_PAL_WEAK 9 /* stone5 #9a94a6 <- weak #95a5a6 */
 
 static uint32_t rg_ui_color(rg_ui_color_t role) {
@@ -230,8 +227,7 @@ typedef struct {
     uint32_t color; /* palette index the label and the value draw in */
 } rg_ui_stat_style_t;
 
-/* Ordered as the original's `format_stats_multiline` lists them, with the
- * percentile stat last. */
+/* Stat display order, with the percentile stat last. */
 static const rg_ui_stat_style_t RG_UI_STAT_STYLE[RG_UI_STAT_COUNT] = {
     {"HP", RG_UI_PAL_STAT_HP},   {"MP", RG_UI_PAL_STAT_MP},     {"ATK", RG_UI_PAL_STAT_ATK},
     {"MAG", RG_UI_PAL_STAT_MAG}, {"DEF", RG_UI_PAL_STAT_DEF},   {"RES", RG_UI_PAL_STAT_RES},
@@ -475,7 +471,7 @@ void rg_ui_draw_menu(const rg_ui_menu_t *menu, uint64_t frame) {
                       36 + breath, 3, rg_ui_color(RG_UI_COLOR_GOLD));
     }
 
-    riv_draw_text("riv port", RG_UI_FONT_BODY, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2, 66, 1,
+    riv_draw_text("riv edition", RG_UI_FONT_BODY, RIV_CENTER, RG_UI_SCREEN_WIDTH / 2, 66, 1,
                   rg_ui_color(RG_UI_COLOR_TEXT_DIM));
 
     if (rg_ui_menu_prompt_on(menu, frame)) {
@@ -1213,17 +1209,15 @@ static void rg_ui_draw_skill_icon_slot(const rg_ui_shop_t *state, const rg_skill
 }
 
 /*
- * The skill tooltip. The original states a skill's worth in its InspectWindow
- * (`stat_presentation.gd`, `format_skill_body`): the damage the current build
+ * The skill tooltip states a skill's combat worth: the damage the current build
  * would deal, what scales it, what it inflicts — and held SHIFT swaps the
- * scaling badges for the full formula. The band here fits a name line plus
- * five body rows, so the flavour line the reference adds under those is gone:
- * the brief asks for the numbers instead of the role-playing text.
+ * scaling badges for the full formula. The band fits a name line plus five
+ * body rows, focusing on numbers instead of flavour text.
  */
 
-/* One run colour per effect type, from the original's InspectWindow: shield
- * blue, burn orange, poison green, bleed red, vulnerable purple, weak grey.
- * Snapped to the ramp, five of the six land on a stat colour. */
+/* One run colour per effect type: shield blue, burn orange, poison green,
+ * bleed red, vulnerable purple, weak grey. Snapped to the ramp, five of the
+ * six land on a stat colour. */
 static uint32_t rg_ui_effect_color(const char *effect_type) {
     if (effect_type == NULL) {
         return rg_ui_color(RG_UI_COLOR_TEXT_DIM);
@@ -2033,8 +2027,7 @@ void rg_ui_draw_battle(const rg_ui_battle_t *state, const rg_game_run_t *run,
 }
 
 /* Draws one "+= value label" line when the bonus is positive, returning the
- * next baseline y. Mirrors the original card's "+%.f HP" formatting, in the
- * stat's canonical colour. */
+ * next baseline y, in the stat's canonical colour. */
 static int rg_ui_draw_class_bonus(int x, int y, rg_ui_stat_t stat, double value) {
     if (value <= 0.0) {
         return y;
