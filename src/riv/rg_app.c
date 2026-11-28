@@ -386,7 +386,8 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
 
         rg_ui_shop_cursor_t after_cur = rg_ui_shop_cursor(&app->shop_view);
         if (before.row != after_cur.row || before.column != after_cur.column ||
-            before.page != after_cur.page) {
+            before.page != after_cur.page || before.gear_row != after_cur.gear_row ||
+            before.trait_index != after_cur.trait_index) {
             if (frame >= app->last_nav_frame + 3) { /* throttle nav repeat a bit */
                 rg_audio_play(RG_SFX_NAV);
                 app->last_nav_frame = frame;
