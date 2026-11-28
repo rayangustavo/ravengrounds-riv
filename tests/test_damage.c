@@ -27,18 +27,16 @@ static void test_damage_formulas(void) {
     RG_CHECK_NEAR(rg_fx_to_double(raw), 50.0, 0.0001);
 
     /* 50 * (1 - 100 / (100 + 100)) = 25. */
-    rg_fx_t mitigated =
-        rg_damage_calculate(&skill, &attacker, &defender, rg_fx_from_int(100), NULL, NULL,
-                           RG_DAMAGE_NO_AFFINITY);
+    rg_fx_t mitigated = rg_damage_calculate(&skill, &attacker, &defender, rg_fx_from_int(100), NULL,
+                                            NULL, RG_DAMAGE_NO_AFFINITY);
     RG_CHECK_NEAR(rg_fx_to_double(mitigated), 25.0, 0.0001);
 
     /* Magic: 200% * 30 = 60, 25 / (25 + 100) mitigation -> 48. */
     rg_skill_def_t magic_skill = make_skill(0.0, 200.0, RG_DAMAGE_MAGIC);
     attacker.magic_power = rg_fx_from_double(30.0);
     defender.magic_resistance = rg_fx_from_double(25.0);
-    rg_fx_t magic_dmg =
-        rg_damage_calculate(&magic_skill, &attacker, &defender, rg_fx_from_int(100), NULL, NULL,
-                            RG_DAMAGE_NO_AFFINITY);
+    rg_fx_t magic_dmg = rg_damage_calculate(&magic_skill, &attacker, &defender, rg_fx_from_int(100),
+                                            NULL, NULL, RG_DAMAGE_NO_AFFINITY);
     RG_CHECK_NEAR(rg_fx_to_double(magic_dmg), 48.0, 0.0001);
 }
 
@@ -119,14 +117,14 @@ static void test_damage_status_multipliers(void) {
                   125.0, 0.0001);
 
     /* Both: 100 * 0.75 * 1.25 = 93.75. */
-    RG_CHECK_NEAR(rg_fx_to_double(rg_damage_calculate(&phys_skill, &attacker, &defender, divisor,
-                                                      &atk_status, &def_status,
-                                                      RG_DAMAGE_NO_AFFINITY)),
-                  93.75, 0.0001);
-    RG_CHECK_NEAR(rg_fx_to_double(rg_damage_calculate(&magic_skill, &attacker, &defender, divisor,
-                                                      &atk_status, &def_status,
-                                                      RG_DAMAGE_NO_AFFINITY)),
-                  93.75, 0.0001);
+    RG_CHECK_NEAR(
+        rg_fx_to_double(rg_damage_calculate(&phys_skill, &attacker, &defender, divisor, &atk_status,
+                                            &def_status, RG_DAMAGE_NO_AFFINITY)),
+        93.75, 0.0001);
+    RG_CHECK_NEAR(
+        rg_fx_to_double(rg_damage_calculate(&magic_skill, &attacker, &defender, divisor,
+                                            &atk_status, &def_status, RG_DAMAGE_NO_AFFINITY)),
+        93.75, 0.0001);
 }
 
 static void test_damage_affinity(void) {
@@ -137,9 +135,8 @@ static void test_damage_affinity(void) {
     rg_stats_t defender = rg_stats_make();
     defender.armor = 0;
 
-    rg_fx_t with_affinity =
-        rg_damage_calculate(&skill, &attacker, &defender, rg_fx_from_int(100), NULL, NULL,
-                            RG_DAMAGE_AFFINITY_MULT);
+    rg_fx_t with_affinity = rg_damage_calculate(&skill, &attacker, &defender, rg_fx_from_int(100),
+                                                NULL, NULL, RG_DAMAGE_AFFINITY_MULT);
     RG_CHECK_NEAR(rg_fx_to_double(with_affinity), 120.0, 0.001);
 }
 

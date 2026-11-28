@@ -122,7 +122,8 @@ static void test_player_equipment(void) {
 
     rg_fx_t hp_before = player.stats.total_hp;
     rg_player_equip(&player, &helmet);
-    RG_CHECK_NEAR(rg_fx_to_double(player.stats.total_hp), rg_fx_to_double(hp_before) + 100.0, 0.001);
+    RG_CHECK_NEAR(rg_fx_to_double(player.stats.total_hp), rg_fx_to_double(hp_before) + 100.0,
+                  0.001);
 
     rg_player_unequip(&player, RG_ARMOR_SLOT_HELMET);
     RG_CHECK_NEAR(rg_fx_to_double(player.stats.total_hp), rg_fx_to_double(hp_before), 0.001);
