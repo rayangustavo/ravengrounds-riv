@@ -1,15 +1,14 @@
 # RAVENGROUNDS — RIV
 
-> A verifiable dark-fantasy roguelite auto-battler, ported to run inside the
+> A verifiable dark-fantasy roguelite auto-battler built for the
 > [RIV](https://github.com/rives-io/riv) fantasy console on
 > [Cartesi Rollups](https://cartesi.io).
 
-RAVENGROUNDS was originally built in Godot. This repository is a ground-up
-**reimplementation in C99** targeting the RIV platform, where the same game
-binary is used both to *play* locally and to *verify* a recorded replay
-on-chain — no duplicated game logic, no trusted server.
+**RAVENGROUNDS — RIV** is a dark-fantasy roguelite auto-battler written in C99
+for the RIV platform. The same game binary is used both to *play* locally and to
+*verify* a recorded replay on-chain — no duplicated game logic, no trusted server.
 
-## Why a port?
+## Why RIV & verifiable replays?
 
 RIV makes a game deterministic by construction: it runs inside the Cartesi
 Machine (a deterministic RISC-V Linux emulator) in the browser via WebAssembly.
@@ -24,9 +23,11 @@ cannot fabricate a result, only choose inputs that anyone can re-simulate.
 
 ## Status
 
-Early days — **Phase 0 (scaffolding)**. The cartridges built here currently
-render a title screen only. See [CHANGELOG.md](CHANGELOG.md) and
-[docs/architecture.md](docs/architecture.md) for the roadmap.
+Phases 0–5 are complete: the full game loop (menu → race select → shop →
+battle → class draft → game over), deterministic PRNG, presentation feedback,
+and the verified output card + input-card seed are implemented and covered by
+native tests. See [docs/roadmap.md](docs/roadmap.md) and
+[docs/handoff.md](docs/handoff.md) for current progress.
 
 ## Repository layout
 
@@ -43,7 +44,7 @@ ravengrounds-riv/
 ├── docs/
 │   ├── architecture.md
 │   └── decisions/   # Architecture Decision Records (ADRs)
-└── tests/           # Native unit tests + replay-parity fixtures
+└── tests/           # Native unit tests + golden regression fixtures
 ```
 
 ## Building
@@ -66,14 +67,14 @@ You can also drag the produced `.sqfs` into the web emulator at
 
 ## How it is put together
 
-The code keeps the same layered discipline as the Godot original, so the port
-is a 1:1 mapping:
+The codebase is organised into four strict layers:
 
-| Godot (ravengrounds-godot)          | RIV (this repo)                  |
-| ----------------------------- | -------------------------------- |
-| `src/data/` (CSV + models)    | `src/core/`                      |
-| `src/gameplay/` (pure rules)  | `src/gameplay/`                  |
-| `src/app/` + `src/ui/` (HUD)  | `src/riv/` + `src/ui/`           |
+| Layer           | Responsibility                                      |
+| --------------- | --------------------------------------------------- |
+| `src/core/`     | Pure C99 CSV parsing, definitions, config, outcard  |
+| `src/gameplay/` | Pure C99 deterministic rules: stats, battle, shop   |
+| `src/riv/`      | Platform layer: frame loop, input, seed, outcard IO |
+| `src/ui/`       | Pure screen kernels and libriv software renderer    |
 
 The hard rule: `src/core/` and `src/gameplay/` are **pure C99** and never
 include `riv.h`. All randomness flows through an explicit, seeded PRNG.

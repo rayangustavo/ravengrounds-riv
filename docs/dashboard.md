@@ -12,8 +12,7 @@ section 5. The dashboard is safe because of *where* it acts:
 
 - It edits the balance CSVs in `assets/data`, which `riv-mksqfs` packs **into**
   the cartridge at build time. Balance is therefore an *input* to the
-  deterministic function, exactly as it is in the Godot original, which also
-  keeps its balance in `data/*.csv`.
+  deterministic function.
 - It never injects anything while the game runs. No environment variable read
   in the frame loop, no hot reload, no memory poke. Those *would* break
   replay verification, because the re-simulation would not see the same value.

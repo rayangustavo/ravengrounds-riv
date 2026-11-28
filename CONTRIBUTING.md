@@ -23,13 +23,25 @@ commits kept granular (one logical change per commit):
 feat(gameplay): add critical hit resolution
 fix(core): handle CRLF in skill CSV parser
 docs(decisions): record ADR-0003 on fixed-point math
-test(parity): cover warrior round-1 fixture
+test(gameplay): cover warrior round-1 battle
 build: pin RIV SDK version in Makefile
 ci: run native tests on the pull request
 chore: bump clang-format column limit
 ```
 
 Keep the subject in the imperative mood and under ~72 characters.
+
+- **Authorship:** The repository owner is the `Author` of all commits. When a
+  commit is written or co-written with AI (Antigravity / Gemini), include the
+  trailer:
+  `Co-authored-by: Antigravity (Gemini) <noreply@google.com>`
+
+## Branching (Gitflow)
+
+- `main` holds release-ready snapshots.
+- `develop` is the integration branch for ongoing development.
+- Open pull requests from `feature/*` branches against `develop` (never
+  directly against `main`).
 
 ## Development workflow
 
@@ -43,7 +55,7 @@ make run       # play the cartridge
 
 The recommended setup is described in
 [`docs/development-environment.md`](docs/development-environment.md): develop
-this cartridge inside WSL2, keeping the Godot original on Windows.
+this cartridge inside WSL2.
 
 The RIV toolchain only runs on Linux (or via Docker). Most of the pure logic
 can be developed and tested on any platform thanks to the native test target.

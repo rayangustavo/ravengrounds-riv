@@ -9,15 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Repository scaffolding: MIT license, `.clang-format`, `.editorconfig`,
-  `.gitattributes`, `.gitignore`.
-- Project documentation: README, CONTRIBUTING, Code of Conduct, Changelog
-  and Security policy.
-- Architecture Decision Records (ADRs) for the language and display target.
-- `hello-riv` cartridge skeleton that renders a title screen and emits a
-  JSON output card.
-- Makefile following the RIV demo conventions (`build`, `run`, `record`,
-  `replay`, `test`, `format`).
-- Native test harness and a CI workflow (format check + native tests).
+- Full C99 game architecture: `src/core` (CSV parser, database, config,
+  run seed, ADR-0004 output card), `src/gameplay` (fixed-point math, PCG32 RNG,
+  combat stats, status effects, damage, armour generation, skill pool/shop,
+  battle simulation, full run state machine), `src/ui` (pure screen kernels,
+  frame-stamped presentation FX, libriv renderer, ESC options menu), and
+  `src/riv` (platform loop, input decoding, deterministic phase music & SFX).
+- Balance data (`assets/data/`), 30-colour dark-fantasy palette & sprite sheets
+  (`assets/art/`), and local balance dashboard (`tools/dashboard/`).
+- Native unit test suite and golden regression fixtures (`tests/`).
+- Repository scaffolding, MIT license, CI (clang-format, native tests,
+  cartridge syntax check), and Architecture Decision Records (`docs/decisions/`).
 
-[Unreleased]: https://github.com/OWNER/ravengrounds-riv/compare/main...HEAD
+[Unreleased]: https://github.com/rayangustavo/ravengrounds-riv/compare/main...HEAD

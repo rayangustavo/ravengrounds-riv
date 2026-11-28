@@ -1,6 +1,6 @@
 # Art Manifest — `assets/art/*.png`
 
-Sprite sheets generated for the RIV port (240×136). All PNGs are RGBA with a
+Sprite sheets generated for RAVENGROUNDS (240×136). All PNGs are RGBA with a
 clean transparent background.
 
 ## Palette & colour contract
@@ -41,8 +41,7 @@ second quantisation pass is needed.
 
 Every combat stat reads in one colour wherever it is shown — the shop
 character sheet, the reward modal, the gear detail, the class draft. The
-reference is the original's `StatPresentation`
-(`src/ui/common/stat_presentation.gd` in the Godot project), which paints HP
+canonical stat colours paint HP
 lime green, MP mana blue, ATK amber orange, MAG arcane violet, DEF warm gold,
 RES coral rose, SPD sky cyan and CRIT crimson.
 
@@ -56,24 +55,22 @@ each to its nearest ramp colour:
 | ATK   | `#ef6e10` | ember3 `#c08a2e` | CRIT | `#e74c3c` | blood4 `#d43a3a` |
 | MAG   | `#bf55ec` | arcane4 `#8a5ad0` | DEF | `#e0b329` | ember4 `#e6b450` |
 
-MP and SPD share arcane3: the reference paints them as near-identical azures
-and the ramp holds no second readable blue. Like the original, these are
+MP and SPD share arcane3: both target near-identical azures and the ramp holds
+no second readable blue. These are
 *text* colours only — the HP/MP gauges keep the battle HUD's crimson/blue.
 
 ### Skill tooltip colours
 
-The shop's skill tooltip states a skill the way the original's InspectWindow
-does (`StatPresentation.format_skill_body`): what it deals with the current
-build, what scales it, what it inflicts — the role-playing description is
-replaced by the numbers, as the brief asks. The band it lives in is narrower
-than the old full-width panel (the hero's sheet grew tall beside it), so the
-runs *wrap*: a scaling formula that needs two rows takes them, and each
-effect badge gets a line of its own rather than sharing one with a
-truncated "Effects:" prefix. The damage line and its type word use the
-*damage-type* colour, which is the stat colour of the power the skill draws
-from: physical reads in ATK ember3, magic in MAG arcane4.
+The shop's skill tooltip states a skill's combat worth: what it deals with the
+current build, what scales it, what it inflicts — the role-playing description
+is replaced by the numbers. The band it lives in is narrower than a full-width
+panel (the hero's sheet sits beside it), so the runs *wrap*: a scaling formula
+that needs two rows takes them, and each effect badge gets a line of its own
+rather than sharing one with a truncated "Effects:" prefix. The damage line and
+its type word use the *damage-type* colour, which is the stat colour of the
+power the skill draws from: physical reads in ATK ember3, magic in MAG arcane4.
 
-Each effect keeps the original's per-type hue, snapped to the ramp:
+Each effect uses a distinct hue, snapped to the ramp:
 
 | effect      | reference | ramp                     |
 | ----------- | --------- | ------------------------ |
@@ -175,8 +172,8 @@ Index = `row * 4 + col`.
 
 ## skills16.png — 128×32, 8×2 cells of 16×16  (skill icons)
 
-Pre-existing, derived from the Godot `skills32.png`. Mapped by the skill's
-`art16_x` / `art16_y` columns in `skills.csv` (cell index = coords / 16).
+16×16 skill icon sheet. Mapped by the skill's `art16_x` / `art16_y` columns in
+`skills.csv` (cell index = coords / 16).
 
 ## ui8.png — 64×32, 8×4 cells of 8×8  (UI tiles)
 

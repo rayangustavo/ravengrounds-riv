@@ -6,10 +6,10 @@ changes.
 
 ## 1. What we are building
 
-A ground-up **reimplementation in C99** of the Godot game *RAVENGROUNDS*,
-targeting the **RIV fantasy console** — which runs inside the **Cartesi
-Machine**, a deterministic RISC-V Linux, and can be verified on-chain through
-**Cartesi Rollups**.
+**RAVENGROUNDS — RIV** (`ravengrounds-riv`) is a dark-fantasy roguelite
+auto-battler written in C99 for the **RIV fantasy console** — which runs inside
+the **Cartesi Machine**, a deterministic RISC-V Linux, and can be verified
+on-chain through **Cartesi Rollups**.
 
 - The **same binary** plays locally in the browser (WASM) and re-runs on-chain
   to **verify** a recorded replay.
@@ -22,31 +22,10 @@ Machine**, a deterministic RISC-V Linux, and can be verified on-chain through
 
 Full rationale: `docs/architecture.md`. Delivery plan: `docs/roadmap.md`.
 
-## 2. Two repositories — read the original, port it
+## 2. Balance & data
 
-| Role | In this environment | On Windows |
-| ---- | ------------------- | ---------- |
-| **This** cartridge (C99) | `<repo-root>` | `<repo-root>` |
-| **Original** Godot game (reference) | `<reference-godot-project>` | `<reference-godot-project>` |
-
-- The Godot project is the **source of truth for game rules, balance and data**.
-  The port must reproduce it 1:1.
-- Read it freely to derive rules, schemas and **parity fixtures**. Do **not**
-  modify it unless explicitly asked.
-- The Godot binary runs from WSL via interop (proven to work):
-  `<godot-headless-bin>`
-  Headless test runner:
-  `... --headless -s <reference-godot-project>/tests/test_runner.gd`
-
-Key reference paths in the original:
-
-- `data/classes.csv`, `data/skills.csv`, `data/game_config.csv` — balance data.
-- `src/data/` — `csv_table.gd`, `character_class_definition.gd`,
-  `skill_definition.gd`, `race_definition.gd`, `game_config.gd`,
-  `game_database.gd`.
-- `src/gameplay/` — `stats.gd`, `damage.gd`, `enemy.gd`, `player_character.gd`,
-  `battle_simulation.gd`, `skill_pool.gd`, `skill_shop.gd`, `armor.gd`,
-  `armor_generator.gd`, `game_run.gd`, `status_container.gd`.
+Balance data lives in `assets/data/` (`classes.csv`, `skills.csv`,
+`game_config.csv`) and is packed into the cartridge by the `Makefile`.
 
 ## 3. Environment
 
@@ -128,9 +107,14 @@ and `make format` leaves no diff.
   ```
   feat(core): parse skill effects DSL
   fix(core): skip '#' comment rows in the CSV parser
-  test(parity): add warrior round-1 golden fixture
+  test(gameplay): add warrior round-1 battle test
   docs(decisions): record ADR-0005 on fixed-point math
   ```
+
+- **Authorship & Gitflow:** The repository owner is always `Author`. When AI
+  (Antigravity / Gemini) writes or co-writes a commit, include
+  `Co-authored-by: Antigravity (Gemini) <noreply@google.com>`. New development
+  goes on `feature/*` -> `develop` (never commit directly to `main`).
 
 - **C style:** `.clang-format` (LLVM base, 4-space indent, 100 columns).
   Header guards `RG_<MODULE>_H`.
@@ -149,25 +133,24 @@ and `make format` leaves no diff.
 ## 8. Roadmap / where we are
 
 Phase 0 (scaffolding) and Phase 1 (the `src/core` data layer: a CSV parser for
-the three balance files, typed structs mirroring the Godot definitions, native
-unit tests and an exact parity check) are done. **Phase 2 — the `src/gameplay`
-battle core — is also done**: fixed-point math, the Godot-compatible seeded
-PRNG, armour/stats/status/damage, the player and enemy entities and the battle
-simulation, all matched 1:1 against golden fixtures from the headless Godot
-`BattleSimulation`. **Phase 3 — the full run — is done too**: the skill pool, the
-shop, armour choice rolls and the seeded `rg_game_run` (lifecycle, class drafts,
-armour rewards and economy; see `docs/decisions/0006-run-determinism.md`), each
-anchored by its own golden fixture. **Phase 4 — the UI — is functionally
-complete**: the pure screen kernels in `src/ui` (menu, race select, shop, battle,
-class draft) and the thin libriv renderer, driven by the `src/riv/rg_app`
-controller; a run is playable start to finish (see
+the three balance files, typed definitions, native unit tests) are done.
+**Phase 2 — the `src/gameplay` battle core — is also done**: fixed-point math,
+the seeded PCG32 PRNG, armour/stats/status/damage, the player and enemy
+entities and the battle simulation. **Phase 3 — the full run — is done too**:
+the skill pool, the shop, armour choice rolls and the seeded `rg_game_run`
+(lifecycle, class drafts, armour rewards and economy; see
+`docs/decisions/0006-run-determinism.md`). **Phase 4 — the UI — is
+functionally complete**: the pure screen kernels in `src/ui` (menu, race select,
+shop, battle, class draft) and the thin libriv renderer, driven by the
+`src/riv/rg_app` controller; a run is playable start to finish (see
 `docs/decisions/0007-ui-architecture.md`). **Presentation feedback is in**: the
 screens animate (cursors, gauges, floating damage, screen transitions) through
 frame-stamped effects that provably never reach the outcard
-(`docs/decisions/0008-presentation-effects.md`). Only art re-quantisation (F4)
-and the RIV-side seed plumbing (Phase 5) remain. See `docs/roadmap.md`; for the
-current state and a ready-to-paste
-session kickoff prompt, see `docs/handoff.md`.
+(`docs/decisions/0008-presentation-effects.md`). **Phase 5 (output card &
+external seed) is complete**: the output card writes the full ADR-0004 schema
+and the run seed arrives via `riv->incard`. Only art re-quantisation (Phase 4)
+and Phase 6 polish/publish remain. See `docs/roadmap.md`; for the current state
+and a ready-to-paste session kickoff prompt, see `docs/handoff.md`.
 
 Data shape notes (important for the parser):
 
@@ -181,12 +164,11 @@ Data shape notes (important for the parser):
 - Numeric values are decimal strings (e.g. `500.0`); `effects` is a small DSL
   (e.g. `self:shield:25;target:weak:1`).
 
-## 9. Parity strategy
+## 9. Regression & golden fixtures
 
-The port is correct if it reproduces the Godot rules. Golden fixtures are
-generated from the Godot **headless**, seeded `BattleSimulation` and asserted
-against the C port. Keep fixtures small, seeded and deterministic; store them
-under `tests/`.
+Golden fixtures under `tests/fixtures/` serve as **regression baselines** for
+core mechanics. New or updated rules and balance changes are tested directly in
+C under `tests/test_*.c`. Keep fixtures small, seeded and deterministic.
 
 ## 10. Gotchas
 
@@ -208,7 +190,7 @@ under `tests/`.
   load failure is **silent**: `rg_database` substitutes built-in fallback classes
   and no skills, so the symptom is an empty shop and a skill-less run, not an
   error.
-- Plain C99 only — no Godot idioms (`class_name`, `Node`, `@onready`, etc.).
+- Plain C99 only.
 - The cartridge build is the only step that needs the SDK; never block
   pure-layer work on it.
 - `.riv/` and `/riv/` are gitignored toolchain artifacts — do not commit them.

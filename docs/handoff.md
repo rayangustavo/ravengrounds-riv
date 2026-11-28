@@ -1,6 +1,6 @@
 # Handoff
 
-A snapshot for whoever picks up the port next — human or agent: where things
+A snapshot for whoever picks up the project next — human or agent: where things
 stand, how to start, and a ready-to-paste kickoff prompt.
 
 ## Where things stand
@@ -8,25 +8,24 @@ stand, how to start, and a ready-to-paste kickoff prompt.
 - **Phase 0 (scaffolding) is complete.** Repository, license, CI, ADRs 0001–0004,
   the title-screen cartridge and the native test harness all exist and are green.
 - **Phase 1 (data layer) is complete.** The balance files (`classes.csv`, `skills.csv`,
-  `game_config.csv`) are copied into `assets/data/`. Typed definitions (`rg_class`,
+  `game_config.csv`) live in `assets/data/`. Typed definitions (`rg_class`,
   `rg_skill`, `rg_race`, `rg_config`, `rg_database`) and a pure C99 zero-dependency
   CSV parser exist under `src/core/`. The parser tests pass with 0 failures,
-  including `test_parity` which asserts 1:1 numeric and semantic
-  equivalence with the original Godot balance data.
+  including `test_parity` which validates the full database load.
 - **Phase 2 (battle core) is complete.** `src/gameplay/` holds the fixed-point
-  math (`rg_fixed`), the Godot-compatible PCG32 PRNG (`rg_rng`), armour and the
+  math (`rg_fixed`), the seeded PCG32 PRNG (`rg_rng`), armour and the
   procedural generator (`rg_armor`, `rg_armor_gen`), combat stats (`rg_stats`),
   the status container (`rg_status`), damage (`rg_damage`), the player and enemy
   entities (`rg_player`, `rg_enemy`) and the battle simulation (`rg_battle`).
-  Golden fixtures generated from the headless Godot `BattleSimulation` are
-  replayed by the native tests and match 1:1 (see `tests/fixtures/`).
+  Golden regression fixtures are replayed by the native tests (see
+  `tests/fixtures/`).
 - **Phase 3 (full run) is complete.** `src/gameplay/` also holds the skill pool
   (`rg_skill_pool`), the shop (`rg_skill_shop`), armour choice rolls
   (`rg_armor_gen_roll_choices`) and the run itself (`rg_game_run`) — lifecycle,
   class drafts, armour rewards and economy — with an explicitly seeded RNG
-  (see [ADR-0006](decisions/0006-run-determinism.md)). Each piece is anchored by
-  a golden fixture from the headless Godot (`skill_pool.csv`, `skill_shop.csv`,
-  `armor_choices.csv`, `game_run.csv`, `randf.csv`).
+  (see [ADR-0006](decisions/0006-run-determinism.md)). Each piece is covered by
+  native tests and baseline regression fixtures (`skill_pool.csv`,
+  `skill_shop.csv`, `armor_choices.csv`, `game_run.csv`, `randf.csv`).
 - **Phase 4 (UI) is functionally complete**, and the dark-fantasy art
   direction has been built on top of it. `src/ui/` holds the pure screen kernels
   (`rg_ui_menu`, `rg_ui_race_select`, `rg_ui_shop`, `rg_ui_battle`,
@@ -78,7 +77,7 @@ stand, how to start, and a ready-to-paste kickoff prompt.
   (`make test`), `make lint` is clean and `make format` leaves no diff.
 - The development environment is set up and documented in
   [`development-environment.md`](development-environment.md): work happens
-  inside WSL2, with the Godot original on Windows.
+  inside WSL2.
 - **The cartridge now builds and runs.** The RIV SDK was installed from the
   upstream prebuilt release (`rivemu` + `rivos-sdk.ext2`, no `sudo` or Docker
   needed); see [`development-environment.md`](development-environment.md).
@@ -128,10 +127,9 @@ architecture and the rules. Then paste the kickoff prompt below.
 ## Kickoff prompt
 
 ```text
-Você está no repositório ravengrounds-riv (cwd: <repo-root>):
-o port em C99 do jogo Godot RAVENGROUNDS para a fantasy console RIV (Cartesi
-Rollups, verificável on-chain). O original em Godot está em
-<reference-godot-project> e é a fonte-de-verdade de regras e balanceamento.
+Você está no repositório ravengrounds-riv (cwd: ~/ravengrounds-riv):
+o jogo RAVENGROUNDS em C99 para a fantasy console RIV (Cartesi Rollups,
+verificável on-chain).
 
 Contexto a ler ANTES de qualquer coisa:
 - AGENTS.md (brief principal)
@@ -172,7 +170,6 @@ Restrições inegociáveis:
 - Sem ponto flutuante em resultados resolvidos; sem tempo de parede; sem rand()
   global — toda aleatoriedade via PRNG semeado passado pelo chamador.
 - Commits convencionais e granulares; formate com clang-format 23.1.3 (make format).
-- Não edite <reference-godot-project> sem eu pedir.
 
 Comece propondo um plano curto (arquivos, structs, casos de teste) e aguarde meu
 OK antes de escrever código.
@@ -184,7 +181,6 @@ OK antes de escrever código.
 - No floating point in resolved outcomes; no wall-clock; no global `rand()` —
   randomness only through an explicit, seeded PRNG passed by the caller.
 - Conventional, granular commits; format with `clang-format` 23.1.3.
-- Do not edit `<reference-godot-project>` unless explicitly asked.
 
 ## Open decisions to confirm
 

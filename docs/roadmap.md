@@ -1,6 +1,6 @@
 # Roadmap
 
-The port is delivered in phases. Each phase ends in a playable, verifiable
+The game is delivered in phases. Each phase ends in a playable, verifiable
 build, so the project is always in a shippable state.
 
 ## Phase 0 — Scaffolding (complete)
@@ -19,20 +19,18 @@ output card on replay.
 ## Phase 1 — Data layer (`src/core`) (complete)
 
 - [x] CSV parser for `classes.csv`, `skills.csv`, `game_config.csv`.
-- [x] Typed structs mirroring the Godot `CharacterClassDefinition`,
-  `SkillDefinition`, `RaceDefinition`, `GameConfig`.
+- [x] Typed structs (`rg_class_def_t`, `rg_skill_def_t`, `rg_race_def_t`,
+  `rg_game_config_t`).
 - [x] Native unit tests for the parser (`test_csv`, `test_config`, `test_race`, `test_database`).
-- [x] **Parity check**: loaded values must match the Godot data exactly (`test_parity`).
+- [x] **Dataset validation**: loaded values validated end-to-end (`test_parity`).
 
-## Phase 2 — Battle core (`src/gameplay`) + parity
+## Phase 2 — Battle core (`src/gameplay`) (complete)
 
-- [x] Port `stats`, `damage`, `enemy`, `player_character`, `battle_simulation`.
+- [x] Implement `rg_stats`, `rg_damage`, `rg_enemy`, `rg_player`, `rg_battle`.
 - [x] Fixed-point maths; explicit seeded PRNG; no `riv.h`.
-- [x] **Golden parity fixtures** generated from the Godot `BattleSimulation`
-  (headless) and asserted against the C port.
+- [x] **Golden regression fixtures** asserted against the simulation.
 - [x] Pulled in their dependencies `armor`, `armor_generator` (armour rolls) and
-  `CombatStatus` (status effects), which the battle core needs but the original
-  roadmap listed for later phases.
+  `CombatStatus` (status effects), which the battle core needs.
 
 ## Phase 3 — Full run (`src/gameplay`) (complete)
 
@@ -44,8 +42,8 @@ output card on replay.
 - [x] Seed the run RNG from an external seed carried by the RIV input card
   (wired up in `src/riv` in Phase 5).
 
-Every new piece is anchored by a golden fixture generated from the headless
-Godot (`skill_pool.csv`, `skill_shop.csv`, `armor_choices.csv`, `game_run.csv`,
+Every new piece is covered by native tests and baseline regression fixtures
+(`skill_pool.csv`, `skill_shop.csv`, `armor_choices.csv`, `game_run.csv`,
 `randf.csv`).
 
 ## Phase 4 — UI (`src/ui`)

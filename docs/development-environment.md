@@ -5,23 +5,11 @@ The RIV toolchain only runs on Linux, so development happens inside **WSL2
 `src/gameplay`) build and test with any host C compiler, so most work does not
 depend on the SDK at all.
 
-## The hybrid setup
+## Workspace layout
 
-The original Godot game (`ravengrounds-godot`) stays a Windows-native project, while
-this cartridge lives and is developed on the Linux side:
-
-| Project | Where it is developed | Tool |
-| ------- | --------------------- | ---- |
-| `ravengrounds-riv` (this repo) | WSL2 Ubuntu | OpenCode **inside WSL** |
-| `ravengrounds-godot` (Godot original) | Windows | OpenCode Desktop on Windows |
-
-Both see each other:
-
-- From WSL, the Godot project is at `<reference-godot-project>`.
-- From Windows, this repo is at `<repo-root>`.
-
-Working inside WSL avoids the Windows↔WSL friction (quoting, path translation)
-entirely: the agent's shell and file tools are native Linux.
+`ravengrounds-riv` lives and is developed inside WSL2 Ubuntu (native ext4) so
+the agent's shell, compiler, and RIV SDK tools run natively on Linux without
+Windows↔WSL path translation friction.
 
 ## Starting work
 
@@ -34,7 +22,7 @@ opencode
 ```
 
 OpenCode reads `AGENTS.md` automatically, so the session starts already aware of
-the architecture, the determinism rules and the porting workflow.
+the architecture, the determinism rules and the development workflow.
 
 ## What is configured
 
@@ -79,5 +67,5 @@ syntax-checks against the pinned header and needs none of this.
 
 ## Picking up work
 
-To continue the port, see [`handoff.md`](handoff.md): the current state and a
+To continue development, see [`handoff.md`](handoff.md): the current state and a
 ready-to-paste agent kickoff prompt.

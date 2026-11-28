@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes how the RIV port of RAVENGROUNDS is structured and,
+This document describes how **RAVENGROUNDS — RIV** is structured and,
 above all, *why* — the constraints the platform imposes shape every decision.
 
 ## The platform constraint that shapes everything
@@ -44,16 +44,15 @@ below it.
 ### `src/core` — data
 
 Pure C99, no dependency on `riv.h`. Loads and validates the balance data
-ported from the Godot project (`classes.csv`, `skills.csv`, `game_config.csv`)
-into plain structs. Because CSV files are packed into the cartridge alongside
-the binary, they are read from the cartridge filesystem.
+(`classes.csv`, `skills.csv`, `game_config.csv`) into plain structs.
+Because CSV files are packed into the cartridge alongside the binary, they are
+read from the cartridge filesystem.
 
 ### `src/gameplay` — rules
 
-Pure C99, no `riv.h`, no I/O. This is the deterministic heart: stats, damage
-resolution, skill pool, shop offers, armour generation and the full run state
-machine. It mirrors the Godot `src/gameplay/` modules 1:1 so behaviour can be
-compared against the original.
+Pure C99, no `riv.h`, no I/O. This is the deterministic heart of the game:
+stats, damage resolution, skill pool, shop offers, armour generation and the
+full run state machine.
 
 **Determinism rules:**
 
@@ -98,9 +97,8 @@ protection live in the application layer, not in the cartridge.
 
 - **Pure unit tests** run natively on the host (no RIV toolchain needed)
   because `src/core` and `src/gameplay` avoid `riv.h`.
-- **Replay-parity fixtures** are generated from the Godot `BattleSimulation`
-  (headless, seeded) and asserted against the C port, guaranteeing the port
-  reproduces the original rules exactly.
+- **Regression & golden fixtures** under `tests/fixtures/` guard against
+  unintended regressions in core mechanics.
 - **Cartridge smoke runs** are done manually / in CI on Linux with the SDK.
 
 See [`tests/`](../tests) and [`docs/decisions/`](decisions).
