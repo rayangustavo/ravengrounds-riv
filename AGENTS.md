@@ -111,10 +111,18 @@ and `make format` leaves no diff.
   docs(decisions): record ADR-0005 on fixed-point math
   ```
 
-- **Authorship & Gitflow:** The repository owner is always `Author`. When AI
-  (Antigravity / Gemini) writes or co-writes a commit, include
-  `Co-authored-by: Antigravity (Gemini) <noreply@google.com>`. New development
-  goes on `feature/*` -> `develop` (never commit directly to `main`).
+- **Authorship:** The repository owner (`Rayan Lima <rayangustavo@id.uff.br>`)
+  is always `Author`. When AI (Antigravity / Gemini) writes or co-writes a
+  commit, always include:
+  `Co-authored-by: Antigravity (Gemini) <noreply@google.com>`.
+- **Gitflow (mandatory — follow automatically without being asked):**
+  - Check `git branch --show-current` before committing or starting work.
+  - **Never** commit directly to `main`.
+  - Branch `feature/<name>` or `fix/<name>` from `develop`, commit there, and
+    merge back into `develop` (or open a PR to `develop`).
+  - `release/<version>`: branch from `develop`, merge into `main` (tag) and
+    `develop`.
+  - `hotfix/<name>`: branch from `main`, merge into `main` (tag) and `develop`.
 
 - **C style:** `.clang-format` (LLVM base, 4-space indent, 100 columns).
   Header guards `RG_<MODULE>_H`.
