@@ -207,6 +207,18 @@ static void rg_ui_text_shadowed(const char *text, rg_ui_font_role_t role, riv_al
                      spacing, RG_UI_PAL_SHADOW);
     riv_draw_text_ex(text, font->sheet, anchor, x, y, size, size, spacing, spacing, color);
 }
+
+/*
+ * Shadowless draw for dense rows inside opaque dark panels, where a 1px drop
+ * shadow would eat into the vertical gap between lines.
+ */
+static void rg_ui_draw_text_plain(const char *text, rg_ui_font_role_t role, riv_align anchor,
+                                  int64_t x, int64_t y, int64_t size, int64_t color) {
+    const rg_ui_font_t *font = rg_ui_font(role);
+    int64_t spacing = (int64_t)font->spacing * size;
+
+    riv_draw_text_ex(text, font->sheet, anchor, x, y, size, size, spacing, spacing, color);
+}
 #define riv_draw_text(text, font, anchor, x, y, size, color)                                       \
     rg_ui_text_shadowed((text), (font), (anchor), (x), (y), (size), (color))
 
@@ -1001,29 +1013,36 @@ static void rg_ui_draw_hero_summary(const rg_player_t *player, int x, int y, int
 
     rg_ui_draw_clean_frame(x, y, w, h, rg_ui_color(RG_UI_COLOR_BORDER));
 
-    riv_draw_rect_fill(x + 10, y + 3, 34, 34, rg_ui_color(RG_UI_COLOR_BG));
-    riv_draw_rect_line(x + 10, y + 3, 34, 34, rg_ui_color(RG_UI_COLOR_BORDER));
+    riv_draw_rect_fill(x + 4, y + 3, 34, 34, rg_ui_color(RG_UI_COLOR_BG));
+    riv_draw_rect_line(x + 4, y + 3, 34, 34, rg_ui_color(RG_UI_COLOR_BORDER));
     if (rg_ui_char_sheet() != 0) {
-        riv_draw_sprite(0, rg_ui_char_sheet(), x + 11, y + 4, 1, 1, 1, 1);
+        riv_draw_sprite(0, rg_ui_char_sheet(), x + 5, y + 4, 1, 1, 1, 1);
     }
+
+    rg_ui_draw_text_plain("LV", RG_UI_FONT_BODY, RIV_CENTER, x + 46, y + 12, 1,
+                          rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    rg_ui_draw_text_plain(riv_tprintf("%d", player->level), RG_UI_FONT_BODY, RIV_CENTER, x + 46,
+                          y + 19, 1, rg_ui_color(RG_UI_COLOR_TEXT));
 
     rg_ui_copy_trunc(buf, (int)sizeof(buf), player->character_class_name,
                      (w - 4) / rg_ui_font_advance(RG_UI_FONT_BODY));
-    riv_draw_text(buf, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y + 39, 1,
-                  rg_ui_color(RG_UI_COLOR_GOLD));
-    riv_draw_text(riv_tprintf("LV %d", player->level), RG_UI_FONT_BODY, RIV_CENTER, x + w / 2,
-                  y + 47, 1, rg_ui_color(RG_UI_COLOR_TEXT));
+    rg_ui_draw_text_plain(buf, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y + 38, 1,
+                          rg_ui_color(RG_UI_COLOR_GOLD));
 
-    rg_ui_draw_rule(x + w / 2, y + 55, 22);
+    rg_ui_draw_rule(x + w / 2, y + 44, 22);
 
     for (i = 0; i < RG_UI_STAT_COUNT; i++) {
         rg_ui_stat_t stat = (rg_ui_stat_t)i;
-        int sy = y + 57 + i * 5;
-        uint32_t color = rg_ui_stat_color(stat);
+        int sy = y + 46 + i * 7;
 
+        if (i % 2 == 1) {
+            riv_draw_rect_fill(x + 2, sy - 1, w - 4, 7, rg_ui_color(RG_UI_COLOR_BG));
+        }
         rg_ui_stat_text(value, (int)sizeof(value), rg_ui_stat_value(player, stat), stat);
-        riv_draw_text(rg_ui_stat_label(stat), RG_UI_FONT_BODY, RIV_TOPLEFT, x + 4, sy, 1, color);
-        riv_draw_text(value, RG_UI_FONT_BODY, RIV_TOPRIGHT, x + w - 4, sy, 1, color);
+        rg_ui_draw_text_plain(rg_ui_stat_label(stat), RG_UI_FONT_BODY, RIV_TOPLEFT, x + 4, sy, 1,
+                              rg_ui_stat_color(stat));
+        rg_ui_draw_text_plain(value, RG_UI_FONT_BODY, RIV_TOPRIGHT, x + w - 4, sy, 1,
+                              rg_ui_color(RG_UI_COLOR_TEXT));
     }
 }
 
@@ -1052,6 +1071,7 @@ static void rg_ui_draw_armor_card(const rg_ui_shop_t *state, const rg_armor_t *a
                                   int x, int y, int w, int h, uint64_t frame) {
     bool selected = (state->armor_index == index);
     char name[RG_ARMOR_NAME_MAX];
+    int shown = 0;
     int i;
 
     rg_ui_draw_clean_frame(x, y, w, h,
@@ -1062,15 +1082,32 @@ static void rg_ui_draw_armor_card(const rg_ui_shop_t *state, const rg_armor_t *a
 
     rg_ui_copy_trunc(name, (int)sizeof(name), armor->display_name,
                      (w - 6) / rg_ui_font_advance(RG_UI_FONT_BODY));
-    riv_draw_text(name, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y + 3, 1,
-                  rg_ui_color(RG_UI_COLOR_GOLD));
-    riv_draw_text(rg_armor_slot_name(armor->slot), RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y + 10,
-                  1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
-    riv_draw_rect_fill(x + 4, y + 16, w - 8, 1, RG_UI_PAL_BORDER);
+    rg_ui_draw_text_plain(name, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y + 3, 1,
+                          rg_ui_color(RG_UI_COLOR_GOLD));
+    rg_ui_draw_text_plain(rg_armor_slot_name(armor->slot), RG_UI_FONT_BODY, RIV_CENTER, x + w / 2,
+                          y + 10, 1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    riv_draw_rect_fill(x + 4, y + 17, w - 8, 1, RG_UI_PAL_BORDER);
 
-    for (i = 0; i < RG_UI_STAT_COUNT; i++) {
+    for (i = 0; i < RG_UI_STAT_COUNT && shown < 7; i++) {
         rg_ui_stat_t stat = (rg_ui_stat_t)i;
-        rg_ui_draw_stat_line(x + 5, y + 19 + i * 5, stat, rg_ui_armor_stat(armor, stat));
+        rg_fx_t val = rg_ui_armor_stat(armor, stat);
+        char buf[16];
+        int sy;
+
+        if (val == 0) {
+            continue;
+        }
+        sy = y + 20 + shown * 8;
+        rg_ui_stat_text(buf, (int)sizeof(buf), val, stat);
+        rg_ui_draw_text_plain(rg_ui_stat_label(stat), RG_UI_FONT_BODY, RIV_TOPLEFT, x + 4, sy, 1,
+                              rg_ui_stat_color(stat));
+        rg_ui_draw_text_plain(riv_tprintf("+%s", buf), RG_UI_FONT_BODY, RIV_TOPRIGHT, x + w - 4, sy,
+                              1, rg_ui_color(RG_UI_COLOR_TEXT));
+        shown++;
+    }
+    if (shown == 0) {
+        rg_ui_draw_text_plain("No bonuses", RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y + 40, 1,
+                              rg_ui_color(RG_UI_COLOR_TEXT_DIM));
     }
 }
 
@@ -1250,11 +1287,29 @@ typedef struct {
     uint32_t color;
 } rg_ui_seg_t;
 
+static void rg_ui_upper_copy(char *dst, int size, const char *src) {
+    int i = 0;
+
+    if (size <= 0) {
+        return;
+    }
+    if (src == NULL) {
+        dst[0] = '\0';
+        return;
+    }
+    while (src[i] != '\0' && i < size - 1) {
+        char c = src[i];
+        dst[i] = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
+        i++;
+    }
+    dst[i] = '\0';
+}
+
 /*
- * Draws the runs left to right in the body face. A run that would cross
- * `max_x` wraps onto the next line rather than being clipped — the badges
- * stay whole words — and `lines` caps the rows used, so a long tooltip can
- * never spill out of the band. Returns the rows it took.
+ * Draws the runs left to right in the body face without drop shadow. A run
+ * that would cross `max_x` wraps onto the next line rather than being clipped —
+ * the badges stay whole words — and `lines` caps the rows used, so a long
+ * tooltip can never spill out of the band. Returns the rows it took.
  */
 static int rg_ui_draw_segments(int x, int y, int max_x, int line_h, int lines,
                                const rg_ui_seg_t *segs, int count) {
@@ -1274,29 +1329,37 @@ static int rg_ui_draw_segments(int x, int y, int max_x, int line_h, int lines,
         if (cx + width > max_x) {
             break; /* one run wider than the band: stop rather than spill */
         }
-        riv_draw_text(segs[i].text, RG_UI_FONT_BODY, RIV_TOPLEFT, cx, y, 1, segs[i].color);
+        rg_ui_draw_text_plain(segs[i].text, RG_UI_FONT_BODY, RIV_TOPLEFT, cx, y, 1, segs[i].color);
         cx += width;
     }
     return row + 1;
 }
 
-/* Line height of the tooltip's body: the 6px glyph plus its gap. */
-#define RG_UI_TOOLTIP_LINE_H 7
-/* Body rows the description band fits under the skill's name line. */
-#define RG_UI_TOOLTIP_LINES 5
+/* Line height of the tooltip's body: 6px glyph + 2px breathing room. */
+#define RG_UI_TOOLTIP_LINE_H 8
+/* Body rows the description band fits under the skill's name + divider. */
+#define RG_UI_TOOLTIP_LINES 4
 
 static void rg_ui_draw_skill_tooltip(const rg_skill_def_t *skill, const rg_stats_t *stats,
                                      bool details, int x, int y, int columns) {
-    char damage[16];
-    char percent[16];
-    char amount[16];
+    char dmg_num[16];
+    char dmg_seg[20];
     char cost[16];
-    char badge[32];
-    /* Widest line: "Scales: " + ATK + " + " + MAG + " - " + the cost. */
-    rg_ui_seg_t segs[6];
+    char pct_p[16];
+    char pct_m[16];
+    char amt_p[16];
+    char amt_m[16];
+    char val_p[20];
+    char val_m[20];
+    char eff_num[16];
+    char eff_amt[20];
+    char eff_type[24];
+    /* Widest line: "FORMULA " + 2x (pct + stat + val) = 7 runs. */
+    rg_ui_seg_t segs[8];
     rg_fx_t physical = 0;
     rg_fx_t magic = 0;
-    int max_x = x + columns * rg_ui_font_advance(RG_UI_FONT_BODY);
+    int advance = rg_ui_font_advance(RG_UI_FONT_BODY);
+    int max_x = x + columns * advance;
     bool is_physical;
     int rows;
     int count;
@@ -1308,69 +1371,75 @@ static void rg_ui_draw_skill_tooltip(const rg_skill_def_t *skill, const rg_stats
     is_physical = rg_skill_is_physical(skill);
     rg_damage_calculate_raw_parts(skill, stats, &physical, &magic);
 
-    /* Line 1 — what this build would deal, before defence and affinity. */
-    rg_ui_text_fx(damage, (int)sizeof(damage), physical + magic, 0);
+    /* Line 1 — what this build would deal, with MP cost right-aligned. */
+    rg_ui_text_fx(dmg_num, (int)sizeof(dmg_num), physical + magic, 0);
+    riv_snprintf(dmg_seg, sizeof(dmg_seg), "%s ", dmg_num);
     count = 0;
-    segs[count++] = (rg_ui_seg_t){"Deals ", rg_ui_color(RG_UI_COLOR_TEXT)};
-    segs[count++] =
-        (rg_ui_seg_t){riv_tprintf("%s %s Damage", damage, is_physical ? "Physical" : "Magic"),
-                      rg_ui_stat_color(is_physical ? RG_UI_STAT_ATK : RG_UI_STAT_MAG)};
+    segs[count++] = (rg_ui_seg_t){"DMG ", rg_ui_color(RG_UI_COLOR_TEXT_DIM)};
+    segs[count++] = (rg_ui_seg_t){dmg_seg, rg_ui_color(RG_UI_COLOR_TEXT)};
+    segs[count++] = (rg_ui_seg_t){is_physical ? "PHYS" : "MAGIC",
+                                  rg_ui_stat_color(is_physical ? RG_UI_STAT_ATK : RG_UI_STAT_MAG)};
     rows = rg_ui_draw_segments(x, y, max_x, RG_UI_TOOLTIP_LINE_H, 1, segs, count);
+    if (!details) {
+        rg_ui_text_fx(cost, (int)sizeof(cost), rg_fx_from_double(skill->mp_cost), 0);
+        rg_ui_draw_text_plain("MP", RG_UI_FONT_BODY, RIV_TOPRIGHT, max_x, y, 1,
+                              rg_ui_stat_color(RG_UI_STAT_MP));
+        rg_ui_draw_text_plain(cost, RG_UI_FONT_BODY, RIV_TOPRIGHT, max_x - 3 * advance, y, 1,
+                              rg_ui_color(RG_UI_COLOR_TEXT));
+    }
 
-    /* Line 2 — the scaling badges, or the formula with this build's terms.
-     * The formula is the one line that can need a second row of its own. */
+    /* Line 2 — scaling tags, or the formula with this build's terms. */
     count = 0;
     segs[count++] =
-        (rg_ui_seg_t){details ? "Formula: " : "Scales: ", rg_ui_color(RG_UI_COLOR_TEXT_DIM)};
+        (rg_ui_seg_t){details ? "FORMULA " : "SCALE ", rg_ui_color(RG_UI_COLOR_TEXT_DIM)};
     if (skill->physical > 0) {
-        rg_ui_text_fx(percent, (int)sizeof(percent), rg_fx_from_double(skill->physical), 0);
         if (details) {
-            rg_ui_text_fx(amount, (int)sizeof(amount), physical, 1);
-            segs[count++] = (rg_ui_seg_t){riv_tprintf("%s%% ATK +%s", percent, amount),
-                                          rg_ui_stat_color(RG_UI_STAT_ATK)};
+            rg_ui_text_fx(pct_p, (int)sizeof(pct_p), rg_fx_from_double(skill->physical), 0);
+            rg_ui_text_fx(amt_p, (int)sizeof(amt_p), physical, 1);
+            riv_snprintf(pct_p, sizeof(pct_p), "%s%% ", pct_p);
+            riv_snprintf(val_p, sizeof(val_p), "+%s", amt_p);
+            segs[count++] = (rg_ui_seg_t){pct_p, rg_ui_color(RG_UI_COLOR_TEXT)};
+            segs[count++] = (rg_ui_seg_t){"ATK ", rg_ui_stat_color(RG_UI_STAT_ATK)};
+            segs[count++] = (rg_ui_seg_t){val_p, rg_ui_color(RG_UI_COLOR_TEXT)};
         } else {
             segs[count++] = (rg_ui_seg_t){"ATK", rg_ui_stat_color(RG_UI_STAT_ATK)};
         }
     }
     if (skill->magic > 0) {
         if (skill->physical > 0) {
-            /* The badges read "ATK + MAG"; each formula term already carries
-             * its own "+", so there a single space is all that divides them. */
             segs[count++] = (rg_ui_seg_t){details ? " " : " + ", rg_ui_color(RG_UI_COLOR_TEXT_DIM)};
         }
-        rg_ui_text_fx(percent, (int)sizeof(percent), rg_fx_from_double(skill->magic), 0);
         if (details) {
-            rg_ui_text_fx(amount, (int)sizeof(amount), magic, 1);
-            segs[count++] = (rg_ui_seg_t){riv_tprintf("%s%% MAG +%s", percent, amount),
-                                          rg_ui_stat_color(RG_UI_STAT_MAG)};
+            rg_ui_text_fx(pct_m, (int)sizeof(pct_m), rg_fx_from_double(skill->magic), 0);
+            rg_ui_text_fx(amt_m, (int)sizeof(amt_m), magic, 1);
+            riv_snprintf(pct_m, sizeof(pct_m), "%s%% ", pct_m);
+            riv_snprintf(val_m, sizeof(val_m), "+%s", amt_m);
+            segs[count++] = (rg_ui_seg_t){pct_m, rg_ui_color(RG_UI_COLOR_TEXT)};
+            segs[count++] = (rg_ui_seg_t){"MAG ", rg_ui_stat_color(RG_UI_STAT_MAG)};
+            segs[count++] = (rg_ui_seg_t){val_m, rg_ui_color(RG_UI_COLOR_TEXT)};
         } else {
             segs[count++] = (rg_ui_seg_t){"MAG", rg_ui_stat_color(RG_UI_STAT_MAG)};
         }
     }
     if (skill->physical <= 0 && skill->magic <= 0) {
-        segs[count++] = (rg_ui_seg_t){"None", rg_ui_color(RG_UI_COLOR_TEXT_DIM)};
-    }
-    /* The cost rides the badge line, in the MP colour; the formula line is
-     * already as wide as the band allows for a hybrid skill. */
-    if (!details) {
-        rg_ui_text_fx(cost, (int)sizeof(cost), rg_fx_from_double(skill->mp_cost), 0);
-        segs[count++] = (rg_ui_seg_t){" - ", rg_ui_color(RG_UI_COLOR_TEXT_DIM)};
-        segs[count++] = (rg_ui_seg_t){riv_tprintf("%s MP", cost), rg_ui_stat_color(RG_UI_STAT_MP)};
+        segs[count++] = (rg_ui_seg_t){"NONE", rg_ui_color(RG_UI_COLOR_TEXT_DIM)};
     }
     rows += rg_ui_draw_segments(x, y + rows * RG_UI_TOOLTIP_LINE_H, max_x, RG_UI_TOOLTIP_LINE_H, 2,
                                 segs, count);
 
-    /* What the skill inflicts — one coloured badge a line. At this width the
-     * band has no room for an "Effects:" header of its own, and the
-     * Self/Target label plus the per-type colour already say what it is. */
+    /* Effects — scannable uppercase tags with bone-bright numbers. */
     for (i = 0; i < skill->effect_count && rows < RG_UI_TOOLTIP_LINES; i++, rows++) {
         const rg_skill_effect_t *effect = &skill->effects[i];
 
-        rg_ui_text_effect_badge(badge, (int)sizeof(badge), effect->target_self, effect->effect_type,
-                                rg_fx_from_double(effect->amount));
-        segs[0] = (rg_ui_seg_t){badge, rg_ui_effect_color(effect->effect_type)};
+        rg_ui_text_fx(eff_num, (int)sizeof(eff_num), rg_fx_from_double(effect->amount), 0);
+        riv_snprintf(eff_amt, sizeof(eff_amt), "+%s ", eff_num);
+        rg_ui_upper_copy(eff_type, (int)sizeof(eff_type), effect->effect_type);
+        segs[0] = (rg_ui_seg_t){effect->target_self ? "SELF " : "TARGET ",
+                                rg_ui_color(RG_UI_COLOR_TEXT_DIM)};
+        segs[1] = (rg_ui_seg_t){eff_amt, rg_ui_color(RG_UI_COLOR_TEXT)};
+        segs[2] = (rg_ui_seg_t){eff_type, rg_ui_effect_color(effect->effect_type)};
         rg_ui_draw_segments(x, y + rows * RG_UI_TOOLTIP_LINE_H, max_x, RG_UI_TOOLTIP_LINE_H, 1,
-                            segs, 1);
+                            segs, 3);
     }
 }
 
@@ -1455,8 +1524,8 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
             }
             riv_snprintf(buf, sizeof(buf), "%s %d", trait->label, c);
             rg_ui_copy_trunc(buf, (int)sizeof(buf), buf, 12);
-            riv_draw_text(buf, RG_UI_FONT_BODY, RIV_TOPLEFT, 169, 35 + i * 7, 1,
-                          rg_ui_color(active ? RG_UI_COLOR_GOLD : RG_UI_COLOR_TEXT));
+            rg_ui_draw_text_plain(buf, RG_UI_FONT_BODY, RIV_TOPLEFT, 169, 36 + i * 7, 1,
+                                  rg_ui_color(active ? RG_UI_COLOR_GOLD : RG_UI_COLOR_TEXT));
         }
     }
 
@@ -1471,15 +1540,17 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
             riv_snprintf(buf, sizeof(buf), "%s", cursor_skill->display_name);
         }
         rg_ui_copy_trunc(buf, (int)sizeof(buf), buf, tip_cols);
-        riv_draw_text(buf, RG_UI_FONT_BODY, RIV_TOPLEFT, tip_x, desc_y + 3, 1,
-                      rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+        rg_ui_draw_text_plain(buf, RG_UI_FONT_BODY, RIV_TOPLEFT, tip_x, desc_y + 3, 1,
+                              rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+        riv_draw_rect_fill(tip_x, desc_y + 10, desc_w - 10, 1, RG_UI_PAL_BORDER);
 
         rg_ui_draw_skill_tooltip(cursor_skill, &run->player.stats, state->details, tip_x,
-                                 desc_y + 11, tip_cols);
+                                 desc_y + 12, tip_cols);
 
-        riv_draw_text(state->details ? "release SHIFT" : "SHIFT details", RG_UI_FONT_BODY,
-                      RIV_TOPRIGHT, tip_right, desc_y + 42, 1,
-                      rg_ui_color(state->details ? RG_UI_COLOR_GOLD : RG_UI_COLOR_TEXT_DIM));
+        rg_ui_draw_text_plain(
+            state->details ? "SHIFT:CLOSE" : "SHIFT:DETAILS", RG_UI_FONT_BODY, RIV_TOPRIGHT,
+            tip_right, desc_y + 41, 1,
+            rg_ui_color(state->details ? RG_UI_COLOR_GOLD : RG_UI_COLOR_TEXT_DIM));
     } else {
         bool locked = (state->column == RG_UI_SHOP_COLUMN_OFFERS)
                           ? !rg_skill_shop_is_offer_slot_unlocked(&run->shop, state->row)
