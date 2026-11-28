@@ -71,7 +71,7 @@ def main(argv=None):
         raise SystemExit("frame_strip: COUNT must be at least 2 (it diffs pairs)")
 
     frames = [args.start + i for i in range(args.count)]
-    with tempfile.TemporaryDirectory(prefix="frame_strip_", dir="/tmp") as tmp:
+    with tempfile.TemporaryDirectory(prefix="frame_strip_") as tmp:
         workdir = Path(tmp)
         images = []
         for frame in frames:

@@ -85,9 +85,7 @@ See [docs/architecture.md](docs/architecture.md).
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) — commits
 follow the [Conventional Commits](https://www.conventionalcommits.org/) spec.
 
-This project is built in public: milestones are written up in
-[docs/devlog](docs/devlog), and design decisions live in
-[docs/decisions](docs/decisions).
+Design decisions live in [docs/decisions](docs/decisions).
 
 ## License
 

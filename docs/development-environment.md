@@ -13,23 +13,13 @@ Windows↔WSL path translation friction.
 
 ## Starting work
 
-Open a terminal, switch to the Ubuntu profile, then launch OpenCode from the
-project root:
+From the project root:
 
 ```sh
-cd ~/ravengrounds-riv
-opencode
+make test
 ```
 
-OpenCode reads `AGENTS.md` automatically, so the session starts already aware of
-the architecture, the determinism rules and the development workflow.
-
-## What is configured
-
-- **Model:** `<model>` (default in `<agent-config>`).
-- **MCP:** PixelLab (`api.pixellab.ai/mcp`) for the dark-fantasy art pipeline,
-  authenticated with `<art-api-token>` (exported from `~/.bashrc`).
-- **Auth:** (local agent auth)
+`AGENTS.md` documents the architecture, determinism rules, and development workflow.
 
 ## Common commands
 

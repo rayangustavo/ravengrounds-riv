@@ -111,10 +111,9 @@ and `make format` leaves no diff.
   docs(decisions): record ADR-0005 on fixed-point math
   ```
 
-- **Authorship:** The repository owner (`Rayan Lima <rayangustavo@id.uff.br>`)
-  is always `Author`. When AI (Antigravity / Gemini) writes or co-writes a
-  commit, always include:
-  `Co-authored-by: Antigravity (Gemini) <noreply@google.com>`.
+- **Authorship:** When the repository owner (`Rayan Lima <rayangustavo@id.uff.br>`)
+  writes the code, they are the `Author`. When AI (Antigravity / Gemini) writes
+  the code, set `Author` to `Antigravity (Gemini) <noreply@google.com>`.
 - **Gitflow (mandatory — follow automatically without being asked):**
   - Check `git branch --show-current` before committing or starting work.
   - **Never** commit directly to `main`.

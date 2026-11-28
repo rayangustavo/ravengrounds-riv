@@ -31,10 +31,9 @@ chore: bump clang-format column limit
 
 Keep the subject in the imperative mood and under ~72 characters.
 
-- **Authorship:** The repository owner is the `Author` of all commits. When a
-  commit is written or co-written with AI (Antigravity / Gemini), include the
-  trailer:
-  `Co-authored-by: Antigravity (Gemini) <noreply@google.com>`
+- **Authorship:** When the repository owner writes the code, they are the
+  `Author`. When AI (Antigravity / Gemini) writes the code, set `Author` to
+  `Antigravity (Gemini) <noreply@google.com>`.
 
 ## Branching (Gitflow)
 
