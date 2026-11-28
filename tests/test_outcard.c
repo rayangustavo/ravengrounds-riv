@@ -13,9 +13,8 @@ static void minimal_card_before_a_run(void) {
     size_t len = rg_outcard_write(buf, sizeof(buf), 5, TEST_FRAMES, TEST_SCREEN, NULL, NULL);
 
     RG_CHECK_EQ_INT(len, strlen(buf));
-    RG_CHECK_STR_EQ(buf,
-                    "JSON{\"game\":\"ravengrounds\",\"version\":\"0.1.0\",\"phase\":5,"
-                    "\"frames\":120,\"screen\":2}");
+    RG_CHECK_STR_EQ(buf, "JSON{\"game\":\"ravengrounds\",\"version\":\"0.1.0\",\"phase\":5,"
+                         "\"frames\":120,\"screen\":2}");
 }
 
 /* An inactive run (even a non-NULL one) omits the `run` section, and a NULL
@@ -62,11 +61,10 @@ static void run_section_matches_the_adr_schema(void) {
     rg_outcard_run_t run = active_run();
 
     (void)rg_outcard_write(buf, sizeof(buf), 5, TEST_FRAMES, TEST_SCREEN, &run, NULL);
-    RG_CHECK_STR_EQ(buf,
-                    "JSON{\"game\":\"ravengrounds\",\"version\":\"0.1.0\",\"phase\":5,"
-                    "\"frames\":120,\"screen\":2,"
-                    "\"run\":{\"seed\":\"0x524156454e465245\",\"class\":\"Novice\","
-                    "\"race\":\"human\",\"final_round\":12,\"result\":\"victory\"}}");
+    RG_CHECK_STR_EQ(buf, "JSON{\"game\":\"ravengrounds\",\"version\":\"0.1.0\",\"phase\":5,"
+                         "\"frames\":120,\"screen\":2,"
+                         "\"run\":{\"seed\":\"0x524156454e465245\",\"class\":\"Novice\","
+                         "\"race\":\"human\",\"final_round\":12,\"result\":\"victory\"}}");
 }
 
 /* A Novice has no class yet, so the card reports a JSON null. */

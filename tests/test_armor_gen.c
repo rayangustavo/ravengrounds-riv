@@ -118,7 +118,8 @@ static void test_armor_choices_match_godot(void) {
         RG_CHECK_NEAR(rg_fx_to_double(item->total_physical_power), strtod(cells[8], NULL), 0.0001);
         RG_CHECK_NEAR(rg_fx_to_double(item->total_magic_power), strtod(cells[9], NULL), 0.0001);
         RG_CHECK_NEAR(rg_fx_to_double(item->total_armor), strtod(cells[10], NULL), 0.0001);
-        RG_CHECK_NEAR(rg_fx_to_double(item->total_magic_resistance), strtod(cells[11], NULL), 0.0001);
+        RG_CHECK_NEAR(rg_fx_to_double(item->total_magic_resistance), strtod(cells[11], NULL),
+                      0.0001);
         RG_CHECK_NEAR(rg_fx_to_double(item->total_speed), strtod(cells[12], NULL), 0.0001);
         RG_CHECK_NEAR(rg_fx_to_double(item->critical_chance), strtod(cells[13], NULL), 0.0001);
         RG_CHECK_STR_EQ(item->display_name, cells[14]);

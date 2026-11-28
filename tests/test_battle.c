@@ -79,7 +79,8 @@ static void check_turn_row(const rg_battle_t *battle, const rg_turn_result_t *re
     RG_CHECK_EQ_INT(battle->enemy_status.bleed_stacks, atoi(cells[19]));
     RG_CHECK_NEAR(rg_fx_to_double(battle->player_status.shield_value), strtod(cells[20], NULL),
                   0.01);
-    RG_CHECK_NEAR(rg_fx_to_double(battle->enemy_status.shield_value), strtod(cells[21], NULL), 0.01);
+    RG_CHECK_NEAR(rg_fx_to_double(battle->enemy_status.shield_value), strtod(cells[21], NULL),
+                  0.01);
     RG_CHECK_EQ_INT(battle->player_status.vulnerable_turns, atoi(cells[22]));
     RG_CHECK_EQ_INT(battle->enemy_status.vulnerable_turns, atoi(cells[23]));
     RG_CHECK_EQ_INT(battle->player_status.weak_turns, atoi(cells[24]));

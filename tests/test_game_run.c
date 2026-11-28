@@ -29,8 +29,9 @@ static int bag_zero_art(const rg_game_run_t *run) {
 }
 
 /* Column layout is documented by the header of `fixtures/game_run.csv`. */
-static void check_game_run_state(const rg_game_run_t *run, const int drafts[3], bool confirmed_present,
-                                 int confirmed_slot, int confirmed_art, const char **cells) {
+static void check_game_run_state(const rg_game_run_t *run, const int drafts[3],
+                                 bool confirmed_present, int confirmed_slot, int confirmed_art,
+                                 const char **cells) {
     RG_CHECK_EQ_INT(run->rounds_won, atoi(cells[6]));
     RG_CHECK_EQ_INT(run->current_round, atoi(cells[7]));
     RG_CHECK_EQ_INT(run->lives, atoi(cells[8]));

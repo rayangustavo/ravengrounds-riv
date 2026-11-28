@@ -19,8 +19,7 @@ static inline bool rg_test_load_database(rg_database_t *db) {
     }
     rg_database_init(db);
     return rg_database_load_from_files(db, "../assets/data/game_config.csv",
-                                       "../assets/data/classes.csv",
-                                       "../assets/data/skills.csv");
+                                       "../assets/data/classes.csv", "../assets/data/skills.csv");
 }
 
 #endif /* RG_TEST_DB_H */

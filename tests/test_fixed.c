@@ -26,7 +26,8 @@ static void test_fixed_mul_div(void) {
     RG_CHECK_EQ_INT(rg_fx_div(rg_fx_from_int(1), 0), 0);
     RG_CHECK_EQ_INT(rg_fx_mul_fx_div(rg_fx_from_int(1), rg_fx_from_int(1), 0), 0);
 
-    RG_CHECK_NEAR(rg_fx_to_double(rg_fx_div(rg_fx_from_int(1), rg_fx_from_int(3))), 0.333333, 0.00002);
+    RG_CHECK_NEAR(rg_fx_to_double(rg_fx_div(rg_fx_from_int(1), rg_fx_from_int(3))), 0.333333,
+                  0.00002);
 
     /* Damage-style percentage: physical(100%) * power(50) / 100 = 50. */
     RG_CHECK_EQ_INT(rg_fx_mul_fx_div(rg_fx_from_int(100), rg_fx_from_int(50), rg_fx_from_int(100)),
