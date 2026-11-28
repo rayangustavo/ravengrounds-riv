@@ -98,7 +98,7 @@ static void shop_cursor_snapshot_matches_the_state(void) {
 
     rg_ui_shop_init(&state);
     cursor = rg_ui_shop_cursor(&state);
-    RG_CHECK_EQ_INT(cursor.page, RG_UI_SHOP_PAGE_SKILLS);
+    RG_CHECK_EQ_INT(cursor.page, RG_UI_SHOP_PAGE_MARKET);
     RG_CHECK_EQ_INT(cursor.column, RG_UI_SHOP_COLUMN_OFFERS);
     RG_CHECK_EQ_INT(cursor.row, 0);
     RG_CHECK_EQ_INT(cursor.gear_row, 0);
@@ -137,7 +137,7 @@ static void shop_note_move_treats_a_page_flip_as_forward(void) {
 
     rg_ui_shop_init(&state);
     before = rg_ui_shop_cursor(&state);
-    state.page = RG_UI_SHOP_PAGE_GEAR;
+    state.page = RG_UI_SHOP_PAGE_HERO_GEAR;
     rg_ui_shop_note_move(&state, before, 7);
     RG_CHECK_EQ_INT(state.move_frame, 7);
     RG_CHECK_EQ_INT(state.move_dir, 1);

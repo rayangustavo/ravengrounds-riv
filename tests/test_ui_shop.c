@@ -55,7 +55,7 @@ static void init_defaults(void) {
     rg_ui_shop_t state;
 
     rg_ui_shop_init(&state);
-    RG_CHECK_EQ_INT(state.page, RG_UI_SHOP_PAGE_SKILLS);
+    RG_CHECK_EQ_INT(state.page, RG_UI_SHOP_PAGE_MARKET);
     RG_CHECK_EQ_INT(state.column, RG_UI_SHOP_COLUMN_OFFERS);
     RG_CHECK_EQ_INT(state.row, 0);
     RG_CHECK_EQ_INT(state.gear_row, 0);
@@ -90,27 +90,33 @@ static void cursor_clamps_and_toggles(void) {
     RG_CHECK_EQ_INT(state.column, RG_UI_SHOP_COLUMN_BUILD);
 }
 
-static void page_toggle_switches_between_skills_and_gear(void) {
+static void page_tabs_wrap_around_and_keep_independent_cursors(void) {
     rg_shop_fixture_t f;
     rg_ui_shop_t state;
 
     fixture_init(&f, true);
     rg_ui_shop_init(&state);
 
-    /* NEXT_PANEL enters the gear page and the skills cursor is untouched. */
+    /* NEXT_PANEL cycles MARKET -> HERO_GEAR -> MARKET. */
     RG_CHECK_EQ_INT(rg_ui_shop_handle(&state, RG_UI_ACTION_NEXT_PANEL, &f.shop, &f.player).kind,
                     RG_UI_SHOP_COMMAND_NONE);
-    RG_CHECK_EQ_INT(state.page, RG_UI_SHOP_PAGE_GEAR);
+    RG_CHECK_EQ_INT(state.page, RG_UI_SHOP_PAGE_HERO_GEAR);
 
-    /* The gear cursor moves independently of the skills cursor. */
+    /* The gear cursor moves independently of the market cursor. */
     state.row = 3;
     rg_ui_shop_handle(&state, RG_UI_ACTION_DOWN, &f.shop, &f.player);
     RG_CHECK_EQ_INT(state.gear_row, 1);
     RG_CHECK_EQ_INT(state.row, 3);
 
-    /* PREV_PANEL returns to the skills page. */
+    RG_CHECK_EQ_INT(rg_ui_shop_handle(&state, RG_UI_ACTION_NEXT_PANEL, &f.shop, &f.player).kind,
+                    RG_UI_SHOP_COMMAND_NONE);
+    RG_CHECK_EQ_INT(state.page, RG_UI_SHOP_PAGE_MARKET);
+
+    /* PREV_PANEL cycles MARKET -> HERO_GEAR -> MARKET. */
     rg_ui_shop_handle(&state, RG_UI_ACTION_PREV_PANEL, &f.shop, &f.player);
-    RG_CHECK_EQ_INT(state.page, RG_UI_SHOP_PAGE_SKILLS);
+    RG_CHECK_EQ_INT(state.page, RG_UI_SHOP_PAGE_HERO_GEAR);
+    rg_ui_shop_handle(&state, RG_UI_ACTION_PREV_PANEL, &f.shop, &f.player);
+    RG_CHECK_EQ_INT(state.page, RG_UI_SHOP_PAGE_MARKET);
 }
 
 static void gear_cursor_clamps_and_fight_still_works(void) {
@@ -120,7 +126,8 @@ static void gear_cursor_clamps_and_fight_still_works(void) {
 
     fixture_init(&f, true);
     rg_ui_shop_init(&state);
-    rg_ui_shop_handle(&state, RG_UI_ACTION_NEXT_PANEL, &f.shop, &f.player);
+    rg_ui_shop_handle(&state, RG_UI_ACTION_PREV_PANEL, &f.shop, &f.player);
+    RG_CHECK_EQ_INT(state.page, RG_UI_SHOP_PAGE_HERO_GEAR);
 
     for (i = 0; i < 10; i++) {
         rg_ui_shop_handle(&state, RG_UI_ACTION_DOWN, &f.shop, &f.player);
@@ -132,7 +139,7 @@ static void gear_cursor_clamps_and_fight_still_works(void) {
     }
     RG_CHECK_EQ_INT(state.gear_row, 0);
 
-    /* Market actions are inert on the gear page, but ENTER still starts a fight. */
+    /* Market actions are inert on HERO & GEAR, but ENTER still starts a fight. */
     RG_CHECK_EQ_INT(rg_ui_shop_handle(&state, RG_UI_ACTION_CONFIRM, &f.shop, &f.player).kind,
                     RG_UI_SHOP_COMMAND_NONE);
     RG_CHECK_EQ_INT(rg_ui_shop_handle(&state, RG_UI_ACTION_SELL, &f.shop, &f.player).kind,
@@ -376,7 +383,7 @@ static void equip_line_formats_slot_and_item(void) {
 int main(void) {
     RG_RUN(init_defaults);
     RG_RUN(cursor_clamps_and_toggles);
-    RG_RUN(page_toggle_switches_between_skills_and_gear);
+    RG_RUN(page_tabs_wrap_around_and_keep_independent_cursors);
     RG_RUN(gear_cursor_clamps_and_fight_still_works);
     RG_RUN(confirm_on_empty_or_locked_does_not_hold);
     RG_RUN(hold_offer_then_place_emits_buy);

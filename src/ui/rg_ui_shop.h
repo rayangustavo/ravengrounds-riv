@@ -28,8 +28,9 @@
 #define RG_UI_SHOP_ARMOR_CHOICES 3
 
 typedef enum {
-    RG_UI_SHOP_PAGE_SKILLS = 0, /* offers, rotation and the skill description */
-    RG_UI_SHOP_PAGE_GEAR = 1    /* the equipped armour and weapons */
+    RG_UI_SHOP_PAGE_MARKET = 0,    /* offers, rotation, live traits and skill description */
+    RG_UI_SHOP_PAGE_HERO_GEAR = 1, /* hero summary, equipped slots and item detail */
+    RG_UI_SHOP_PAGE_COUNT = 2
 } rg_ui_shop_page_t;
 
 typedef enum {
@@ -94,9 +95,6 @@ typedef struct {
     int action_column;      /* column the cursor was on when it fired */
     int shown_skill_points; /* eased SP read-out; converges on the real purse */
     bool details;           /* SHIFT held: the tooltip's full scaling formula */
-    bool traits_focused;    /* true if cursor is in the traits panel */
-    int trait_index;        /* index in the visible traits list */
-    int trait_count;        /* number of traits shown */
 } rg_ui_shop_t;
 
 void rg_ui_shop_init(rg_ui_shop_t *state);
