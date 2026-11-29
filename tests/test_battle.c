@@ -113,6 +113,9 @@ static void check_event_row(const rg_turn_result_t *result, const char *const *c
 static void test_battle_transcript_matches_godot(void) {
     rg_database_t db;
     RG_CHECK(rg_test_load_database(&db));
+    /* The legacy Godot transcript was recorded with Warrior 500/500 and no crits. */
+    db.classes[0].hp = 500.0;
+    db.classes[0].mp = 500.0;
 
     rg_fixture_t fixture;
     RG_CHECK(rg_fixture_load(&fixture, "fixtures/battle_transcript.csv"));
@@ -155,6 +158,8 @@ static void test_battle_transcript_matches_godot(void) {
             }
             if (scenario != current_scenario) {
                 setup_scenario(scenario, &db, &player, &enemy, &battle);
+                player.stats.critical_chance = 0;
+                enemy.stats.critical_chance = 0;
                 current_scenario = scenario;
             }
 
@@ -219,9 +224,143 @@ static void test_battle_rotation_helpers(void) {
     RG_CHECK(rg_battle_enemy_next_skill(&battle) != NULL);
 }
 
+static void test_battle_crit_cap_multiplier_and_determinism(void) {
+    rg_database_t db;
+    RG_CHECK(rg_test_load_database(&db));
+
+    rg_player_t player;
+    rg_enemy_t enemy;
+    rg_battle_t battle;
+    setup_scenario(0, &db, &player, &enemy, &battle);
+
+    /* Cap at 75% even when critical_chance is 100%: over 200 rolls, both crits
+     * and non-crits must occur. */
+    player.stats.critical_chance = rg_fx_from_int(100);
+    int crits = 0;
+    int non_crits = 0;
+    for (int i = 0; i < 200; i++) {
+        rg_player_t p = player;
+        rg_enemy_t e = enemy;
+        p.stats.hp = rg_fx_from_int(500);
+        p.stats.total_hp = rg_fx_from_int(500);
+        p.stats.mp = rg_fx_from_int(500);
+        e.stats.hp = rg_fx_from_int(500);
+        e.stats.total_hp = rg_fx_from_int(500);
+        e.stats.mp = rg_fx_from_int(500);
+        rg_battle_t b;
+        rg_battle_init(&b, &p, &e, &db.config);
+        rg_battle_seed(&b, (uint64_t)(i + 1));
+        rg_turn_result_t r;
+        rg_battle_execute_turn(&b, &r);
+        for (int j = 0; j < r.damage_event_count; j++) {
+            if (strcmp(r.damage_events[j].target, "enemy") == 0 &&
+                (strcmp(r.damage_events[j].type, "physical") == 0 ||
+                 strcmp(r.damage_events[j].type, "magic") == 0)) {
+                if (r.damage_events[j].is_crit) {
+                    crits++;
+                } else {
+                    non_crits++;
+                }
+            }
+        }
+    }
+    RG_CHECK(crits > 0);
+    RG_CHECK(non_crits > 0);
+
+    /* Determinism: same seed produces identical crit outcome and damage. */
+    rg_player_t p1 = player, p2 = player;
+    rg_enemy_t e1 = enemy, e2 = enemy;
+    rg_battle_t b1, b2;
+    rg_battle_init(&b1, &p1, &e1, &db.config);
+    rg_battle_init(&b2, &p2, &e2, &db.config);
+    rg_battle_seed(&b1, 4242);
+    rg_battle_seed(&b2, 4242);
+    rg_turn_result_t r1, r2;
+    rg_battle_execute_turn(&b1, &r1);
+    rg_battle_execute_turn(&b2, &r2);
+    RG_CHECK_EQ_INT(r1.player_damage, r2.player_damage);
+    RG_CHECK_EQ_INT(r1.damage_event_count, r2.damage_event_count);
+}
+
+static void test_battle_turn_limit_30_tie_and_hp(void) {
+    rg_database_t db;
+    RG_CHECK(rg_test_load_database(&db));
+
+    rg_player_t player;
+    rg_enemy_t enemy;
+    rg_battle_t battle;
+    setup_scenario(0, &db, &player, &enemy, &battle);
+
+    /* Clear skills so both sides skip turns without fatigue and reach turn 30. */
+    for (int i = 0; i < RG_PLAYER_BUILD_SLOTS; i++) {
+        player.build[i] = NULL;
+    }
+    for (int i = 0; i < RG_ENEMY_BUILD_SLOTS; i++) {
+        enemy.build[i] = NULL;
+    }
+
+    /* Tie HP -> player wins. */
+    player.stats.hp = rg_fx_from_int(100);
+    enemy.stats.hp = rg_fx_from_int(100);
+    rg_battle_init(&battle, &player, &enemy, &db.config);
+    rg_turn_result_t res;
+    RG_CHECK(rg_battle_run_to_completion(&battle, 50, &res));
+    RG_CHECK_EQ_INT(battle.turn_number, RG_BATTLE_MAX_TURNS);
+    RG_CHECK_EQ_INT(battle.outcome, RG_BATTLE_PLAYER_WON);
+
+    /* Enemy higher HP -> enemy wins. */
+    player.stats.hp = rg_fx_from_int(90);
+    enemy.stats.hp = rg_fx_from_int(100);
+    rg_battle_init(&battle, &player, &enemy, &db.config);
+    RG_CHECK(rg_battle_run_to_completion(&battle, 50, &res));
+    RG_CHECK_EQ_INT(battle.turn_number, RG_BATTLE_MAX_TURNS);
+    RG_CHECK_EQ_INT(battle.outcome, RG_BATTLE_ENEMY_WON);
+}
+
+static void test_battle_mp_zero_fatigue_escalates(void) {
+    rg_database_t db;
+    RG_CHECK(rg_test_load_database(&db));
+
+    rg_player_t player;
+    rg_enemy_t enemy;
+    rg_battle_t battle;
+    setup_scenario(0, &db, &player, &enemy, &battle);
+
+    /* Remove enemy skills so enemy doesn't interfere; fill player slots and set MP to 0. */
+    for (int i = 0; i < RG_ENEMY_BUILD_SLOTS; i++) {
+        enemy.build[i] = NULL;
+    }
+    player.build[1] = player.build[0];
+    player.build[2] = player.build[0];
+    player.stats.total_hp = rg_fx_from_int(100);
+    player.stats.hp = rg_fx_from_int(100);
+    player.stats.mp = 0;
+
+    rg_battle_init(&battle, &player, &enemy, &db.config);
+    rg_turn_result_t res;
+
+    /* Turn 1: 10% * 100 * 1 = 10 HP fatigue damage. */
+    rg_battle_execute_turn(&battle, &res);
+    RG_CHECK_EQ_INT(battle.player_fatigue_turns, 1);
+    RG_CHECK_EQ_INT(rg_fx_round(player.stats.hp), 90);
+    RG_CHECK_EQ_INT(res.actions_taken, 0);
+    RG_CHECK(res.damage_event_count >= 1);
+    RG_CHECK_STR_EQ(res.damage_events[0].type, "fatigue");
+    RG_CHECK_EQ_INT(rg_fx_round(res.damage_events[0].hp_damage), 10);
+    RG_CHECK(!res.damage_events[0].is_crit);
+
+    /* Turn 2: 10% * 100 * 2 = 20 HP fatigue damage -> 70 HP left. */
+    rg_battle_execute_turn(&battle, &res);
+    RG_CHECK_EQ_INT(battle.player_fatigue_turns, 2);
+    RG_CHECK_EQ_INT(rg_fx_round(player.stats.hp), 70);
+}
+
 int main(void) {
     RG_RUN(test_battle_transcript_matches_godot);
     RG_RUN(test_battle_runs_to_completion);
     RG_RUN(test_battle_rotation_helpers);
+    RG_RUN(test_battle_crit_cap_multiplier_and_determinism);
+    RG_RUN(test_battle_turn_limit_30_tie_and_hp);
+    RG_RUN(test_battle_mp_zero_fatigue_escalates);
     return rg_test_report();
 }
