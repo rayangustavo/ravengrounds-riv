@@ -153,6 +153,40 @@ static void format_event_handles_edges(void) {
     RG_CHECK_STR_EQ(buf, "");
 }
 
+static void format_and_float_track_crit_and_fatigue(void) {
+    rg_ui_battle_t state;
+    rg_turn_result_t result;
+    char buf[48];
+
+    rg_ui_battle_init(&state);
+    memset(&result, 0, sizeof(result));
+    result.damage_event_count = 2;
+
+    strcpy(result.damage_events[0].target, "enemy");
+    strcpy(result.damage_events[0].type, "physical");
+    result.damage_events[0].hp_damage = rg_fx_from_double(18.0);
+    result.damage_events[0].is_crit = true;
+
+    strcpy(result.damage_events[1].target, "player");
+    strcpy(result.damage_events[1].type, "fatigue");
+    result.damage_events[1].hp_damage = rg_fx_from_double(10.0);
+
+    rg_ui_battle_format_event(buf, (int)sizeof(buf), &result.damage_events[0]);
+    RG_CHECK_STR_EQ(buf, "FOE -18! physical");
+
+    rg_ui_battle_format_event(buf, (int)sizeof(buf), &result.damage_events[1]);
+    RG_CHECK_STR_EQ(buf, "YOU -10 FTG");
+
+    rg_ui_battle_record(&state, &result, false, 10);
+    rg_ui_battle_animate(&state, NULL, 10);
+    RG_CHECK(state.floats[0].active);
+    RG_CHECK(state.floats[0].is_crit);
+    RG_CHECK(!state.floats[0].is_fatigue);
+    RG_CHECK(state.floats[1].active);
+    RG_CHECK(!state.floats[1].is_crit);
+    RG_CHECK(state.floats[1].is_fatigue);
+}
+
 int main(void) {
     RG_RUN(init_clears_state);
     RG_RUN(confirm_resolves_a_turn);
@@ -163,5 +197,6 @@ int main(void) {
     RG_RUN(record_tolerates_a_null_result);
     RG_RUN(format_event_reads_target_type_and_absorb);
     RG_RUN(format_event_handles_edges);
+    RG_RUN(format_and_float_track_crit_and_fatigue);
     return rg_test_report();
 }

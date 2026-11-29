@@ -459,8 +459,9 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
                 for (ev = 0; ev < result.damage_event_count; ev++) {
                     if (result.damage_events[ev].hp_damage > 0) {
                         had_hit = 1;
-                        if (result.damage_events[ev].hp_damage > RG_FX_ONE * 2)
-                            had_crit = 1;
+                    }
+                    if (result.damage_events[ev].is_crit) {
+                        had_crit = 1;
                     }
                     if (result.damage_events[ev].absorbed > 0)
                         had_block = 1;

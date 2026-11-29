@@ -123,6 +123,8 @@ static void rg_ui_battle_seed_floats(rg_ui_battle_t *state) {
         fl->start = state->result_frame;
         fl->amount = event->hp_damage;
         fl->on_enemy = (side == 1);
+        fl->is_crit = event->is_crit;
+        fl->is_fatigue = (strcmp(event->type, "fatigue") == 0);
         fl->lane = lane_by_target[side] % 3;
         lane_by_target[side]++;
     }
@@ -187,11 +189,16 @@ int rg_ui_battle_format_event(char *buf, int size, const rg_damage_event_t *even
     who = (strcmp(event->target, "enemy") == 0) ? "FOE" : "YOU";
     rg_ui_text_fx(amount, (int)sizeof(amount), event->hp_damage, 0);
 
+    if (strcmp(event->type, "fatigue") == 0) {
+        return snprintf(buf, (size_t)size, "%s -%s FTG", who, amount);
+    }
     if (event->absorbed > 0) {
         char absorbed[16];
 
         rg_ui_text_fx(absorbed, (int)sizeof(absorbed), event->absorbed, 0);
-        return snprintf(buf, (size_t)size, "%s -%s %s (+%s)", who, amount, event->type, absorbed);
+        return snprintf(buf, (size_t)size, "%s -%s%s %s (+%s)", who, amount,
+                        event->is_crit ? "!" : "", event->type, absorbed);
     }
-    return snprintf(buf, (size_t)size, "%s -%s %s", who, amount, event->type);
+    return snprintf(buf, (size_t)size, "%s -%s%s %s", who, amount, event->is_crit ? "!" : "",
+                    event->type);
 }
