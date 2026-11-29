@@ -20,7 +20,11 @@ static void check_shop_state(const char **cells, const rg_player_t *player,
 
     for (int i = 0; i < RG_PLAYER_BUILD_SLOTS; i++) {
         const rg_skill_def_t *skill = rg_player_get_skill(player, i);
-        RG_CHECK_EQ_INT(skill != NULL ? skill->id : -1, atoi(cells[17 + i]));
+        int expected_id = atoi(cells[17 + i]);
+        if (expected_id >= 9 && expected_id <= 16) {
+            expected_id += 16;
+        }
+        RG_CHECK_EQ_INT(skill != NULL ? skill->id : -1, expected_id);
     }
     for (int i = 0; i < RG_SHOP_OFFER_COUNT; i++) {
         const rg_skill_def_t *offer = shop->offers[i];
@@ -35,6 +39,8 @@ static void check_shop_state(const char **cells, const rg_player_t *player,
 static void test_skill_shop_matches_godot(void) {
     rg_database_t db;
     RG_CHECK(rg_test_load_database(&db));
+    /* The legacy Godot fixture was recorded with the 8 original base skills. */
+    db.base_skill_count = 8;
 
     rg_fixture_t fixture;
     RG_CHECK(rg_fixture_load(&fixture, "fixtures/skill_shop.csv"));
@@ -129,7 +135,11 @@ static void test_skill_shop_matches_godot(void) {
         RG_CHECK_EQ_INT(slot_i, atoi(cells[8]));
         RG_CHECK_EQ_INT(slot_j, atoi(cells[9]));
         RG_CHECK_EQ_INT(slot_k, atoi(cells[10]));
-        RG_CHECK_EQ_INT(upgraded_id, atoi(cells[11]));
+        int expected_upgraded = atoi(cells[11]);
+        if (expected_upgraded >= 9 && expected_upgraded <= 16) {
+            expected_upgraded += 16;
+        }
+        RG_CHECK_EQ_INT(upgraded_id, expected_upgraded);
         check_shop_state(cells, &player, &shop, &pool);
         rows++;
     }

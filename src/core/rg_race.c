@@ -14,8 +14,7 @@ static const rg_race_def_t s_races[RG_RACE_COUNT] = {
             "musgo podre e esquivando-se das abominações que rondam os corredores. Suas mãos "
             "calejadas conhecem cada fenda na pedra, e seu instinto de sobrevivência é afiado "
             "como uma adaga enferrujada.",
-        .traits_summary = "Evasão natural, rapidez em movimentos furtivos e resiliência "
-                          "desesperada.",
+        .traits_summary = "-10 HP, +2 Spd, +5% Crit. Passiva: +15 Escudo no Turno 1.",
         .portrait_index = 0,
     },
     {
@@ -28,8 +27,7 @@ static const rg_race_def_t s_races[RG_RACE_COUNT] = {
                 "determinação permanece inabalável. Dizem que o sangue de um anão é tão denso "
                 "quanto o óleo das forjas, capaz de resistir ao veneno e suportar castigos que "
                 "dobrariam qualquer outra criatura.",
-        .traits_summary = "Dureza de ferro, resistência física superior e tenacidade contra "
-                          "golpes pesados.",
+        .traits_summary = "+20 HP, +3 Arm, -1 Spd. Passiva: -25% dano de Burn/Poison/Bleed.",
         .portrait_index = 1,
     },
     {
@@ -42,8 +40,7 @@ static const rg_race_def_t s_races[RG_RACE_COUNT] = {
                 "ou a carcaça de pedra dos anões, eles sobrevivem através de uma obstinação "
                 "implacável. Mesmo banhados em sangue e manietados, seus olhos brilham com a fome "
                 "de desforra e liberdade.",
-        .traits_summary = "Equilíbrio completo de atributos, adaptabilidade rápida e versatilidade "
-                          "tática.",
+        .traits_summary = "+1 Fis/Mag/Arm/Res. Passiva: +2 SP inicial e +1 SP por vitória.",
         .portrait_index = 2,
     },
     {
@@ -56,8 +53,7 @@ static const rg_race_def_t s_races[RG_RACE_COUNT] = {
                 "sensíveis às corrupções do abismo. Prisioneiro em grilhões gravados com runas "
                 "supressoras, o elfo suporta o suplício em um transe etéreo, aguardando o momento "
                 "em que a trama do vazio romperá os ferrolhos.",
-        .traits_summary = "Afinidade mística profunda, reservas de energia arcana e reflexos "
-                          "aguçados.",
+        .traits_summary = "+20 MP, +2 Mag, +1 Spd. Passiva: recupera 3 MP ao conjurar skill.",
         .portrait_index = 3,
     },
     {
@@ -70,8 +66,7 @@ static const rg_race_def_t s_races[RG_RACE_COUNT] = {
                 "colossal. As correntes que o prendem estão marcadas pela tensão de seus músculos "
                 "brutais. A dor não o enfraquece; ela apenas acende a fornalha de sua fúria "
                 "marcial.",
-        .traits_summary = "Força bruta descomunal, ímpeto de combate selvagem e imensa vitalidade "
-                          "marcial.",
+        .traits_summary = "+10 HP, -10 MP, +3 Fis. Passiva: +20% dano com HP < 50%.",
         .portrait_index = 4,
     },
 };

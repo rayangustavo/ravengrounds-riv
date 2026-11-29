@@ -11,8 +11,10 @@
 
 static void check_player_row(const rg_player_t *player, const char *const *cells) {
     /* Warrior base HP/MP was updated from 500 to 100 in classes.csv; offset
-     * the legacy Godot create-fixture rows for class_id 0 accordingly. */
+     * the legacy Godot create-fixture rows for class_id 0 accordingly.
+     * Novice ("apply" rows) uses default race "human" (+1 Phys/Mag/Arm/Res). */
     double warrior_offset = (strcmp(cells[0], "create") == 0 && atoi(cells[2]) == 0) ? 400.0 : 0.0;
+    double human_offset = (strcmp(cells[0], "apply") == 0 || atoi(cells[2]) < 0) ? 1.0 : 0.0;
     RG_CHECK_EQ_INT(player->level, atoi(cells[5]));
     RG_CHECK_EQ_INT(player->class_id, atoi(cells[2]));
     RG_CHECK_STR_EQ(player->character_class_name, cells[6]);
@@ -24,10 +26,14 @@ static void check_player_row(const rg_player_t *player, const char *const *cells
                   0.001);
     RG_CHECK_NEAR(rg_fx_to_double(player->stats.total_mp), strtod(cells[10], NULL) - warrior_offset,
                   0.001);
-    RG_CHECK_NEAR(rg_fx_to_double(player->stats.physical_power), strtod(cells[11], NULL), 0.001);
-    RG_CHECK_NEAR(rg_fx_to_double(player->stats.magic_power), strtod(cells[12], NULL), 0.001);
-    RG_CHECK_NEAR(rg_fx_to_double(player->stats.armor), strtod(cells[13], NULL), 0.001);
-    RG_CHECK_NEAR(rg_fx_to_double(player->stats.magic_resistance), strtod(cells[14], NULL), 0.001);
+    RG_CHECK_NEAR(rg_fx_to_double(player->stats.physical_power),
+                  strtod(cells[11], NULL) + human_offset, 0.001);
+    RG_CHECK_NEAR(rg_fx_to_double(player->stats.magic_power),
+                  strtod(cells[12], NULL) + human_offset, 0.001);
+    RG_CHECK_NEAR(rg_fx_to_double(player->stats.armor), strtod(cells[13], NULL) + human_offset,
+                  0.001);
+    RG_CHECK_NEAR(rg_fx_to_double(player->stats.magic_resistance),
+                  strtod(cells[14], NULL) + human_offset, 0.001);
     RG_CHECK_NEAR(rg_fx_to_double(player->stats.speed), strtod(cells[15], NULL), 0.001);
     RG_CHECK_NEAR(rg_fx_to_double(player->stats.critical_chance), strtod(cells[16], NULL), 0.001);
 

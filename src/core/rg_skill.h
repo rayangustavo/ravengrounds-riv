@@ -8,7 +8,7 @@
 #define RG_SKILL_COLUMN_COUNT 17
 #define RG_SKILL_MAX_EFFECTS 4
 #define RG_SKILL_EMPTY_ID -1
-#define RG_SKILL_UPGRADE_OFFSET 8
+#define RG_SKILL_UPGRADE_OFFSET 24
 #define RG_MAX_SKILLS 64
 #define RG_SKILL_NAME_MAX 32
 #define RG_SKILL_DESC_MAX 128
@@ -16,7 +16,20 @@
 
 typedef enum { RG_DAMAGE_PHYSICAL = 0, RG_DAMAGE_MAGIC = 1 } rg_damage_type_t;
 
+typedef enum {
+    RG_EFF_COND_NONE = 0,
+    RG_EFF_COND_SLOT0,
+    RG_EFF_COND_SLOT_LAST,
+    RG_EFF_COND_IF_BURN,
+    RG_EFF_COND_IF_BLEED,
+    RG_EFF_COND_IF_POISON,
+    RG_EFF_COND_IF_SHIELD,
+    RG_EFF_COND_IF_WEAK,
+    RG_EFF_COND_IF_VULN
+} rg_effect_condition_t;
+
 typedef struct {
+    rg_effect_condition_t condition;
     bool target_self;
     char effect_type[RG_EFFECT_TYPE_MAX];
     double amount;

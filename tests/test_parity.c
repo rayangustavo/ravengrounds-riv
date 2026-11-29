@@ -92,11 +92,11 @@ static void test_parity_full_database_load(void) {
     // =========================================================================
     // 3. SKILLS PARITY
     // =========================================================================
-    RG_CHECK_EQ_INT(db.skill_count, 16);
-    RG_CHECK_EQ_INT(rg_database_base_skill_count(&db), 8);
+    RG_CHECK_EQ_INT(db.skill_count, 48);
+    RG_CHECK_EQ_INT(rg_database_base_skill_count(&db), 24);
 
     const int *base_ids = rg_database_base_skill_ids(&db);
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 24; i++) {
         int expected_base_id = i + 1;
         RG_CHECK_EQ_INT(base_ids[i], expected_base_id);
 
@@ -106,7 +106,7 @@ static void test_parity_full_database_load(void) {
         RG_CHECK_EQ_INT(base->level, 1);
 
         int up_id = rg_skill_upgraded_id(base);
-        RG_CHECK_EQ_INT(up_id, expected_base_id + 8);
+        RG_CHECK_EQ_INT(up_id, expected_base_id + 24);
         RG_CHECK(rg_database_has_skill(&db, up_id));
 
         const rg_skill_def_t *up = rg_database_get_skill(&db, up_id);
@@ -145,18 +145,18 @@ static void test_parity_full_database_load(void) {
     RG_CHECK_STR_EQ(s2->effects[1].effect_type, "weak");
     RG_CHECK_EQ_INT((int)s2->effects[1].amount, 1);
 
-    // Check Skill 10: Bash+ (compound effects: self:shield:50;target:weak:2)
-    const rg_skill_def_t *s10 = rg_database_get_skill(&db, 10);
-    RG_CHECK_STR_EQ(s10->display_name, "Bash+");
-    RG_CHECK_EQ_INT((int)s10->physical, 160);
-    RG_CHECK_EQ_INT((int)s10->magic, 60);
-    RG_CHECK_EQ_INT(s10->effect_count, 2);
-    RG_CHECK(s10->effects[0].target_self == true);
-    RG_CHECK_STR_EQ(s10->effects[0].effect_type, "shield");
-    RG_CHECK_EQ_INT((int)s10->effects[0].amount, 50);
-    RG_CHECK(s10->effects[1].target_self == false);
-    RG_CHECK_STR_EQ(s10->effects[1].effect_type, "weak");
-    RG_CHECK_EQ_INT((int)s10->effects[1].amount, 2);
+    // Check Skill 26: Bash+ (compound effects: self:shield:50;target:weak:2)
+    const rg_skill_def_t *s26 = rg_database_get_skill(&db, 26);
+    RG_CHECK_STR_EQ(s26->display_name, "Bash+");
+    RG_CHECK_EQ_INT((int)s26->physical, 160);
+    RG_CHECK_EQ_INT((int)s26->magic, 60);
+    RG_CHECK_EQ_INT(s26->effect_count, 2);
+    RG_CHECK(s26->effects[0].target_self == true);
+    RG_CHECK_STR_EQ(s26->effects[0].effect_type, "shield");
+    RG_CHECK_EQ_INT((int)s26->effects[0].amount, 50);
+    RG_CHECK(s26->effects[1].target_self == false);
+    RG_CHECK_STR_EQ(s26->effects[1].effect_type, "weak");
+    RG_CHECK_EQ_INT((int)s26->effects[1].amount, 2);
 
     // Check Skill 8: Fireball (Magic damage)
     const rg_skill_def_t *s8 = rg_database_get_skill(&db, 8);

@@ -27,6 +27,42 @@ static void trim_whitespace(char *str) {
     }
 }
 
+static bool rg_parse_effect_condition(const char *tok, rg_effect_condition_t *out_cond) {
+    if (strcmp(tok, "slot0") == 0) {
+        *out_cond = RG_EFF_COND_SLOT0;
+        return true;
+    }
+    if (strcmp(tok, "slot_last") == 0) {
+        *out_cond = RG_EFF_COND_SLOT_LAST;
+        return true;
+    }
+    if (strcmp(tok, "if_burn") == 0) {
+        *out_cond = RG_EFF_COND_IF_BURN;
+        return true;
+    }
+    if (strcmp(tok, "if_bleed") == 0) {
+        *out_cond = RG_EFF_COND_IF_BLEED;
+        return true;
+    }
+    if (strcmp(tok, "if_poison") == 0) {
+        *out_cond = RG_EFF_COND_IF_POISON;
+        return true;
+    }
+    if (strcmp(tok, "if_shield") == 0) {
+        *out_cond = RG_EFF_COND_IF_SHIELD;
+        return true;
+    }
+    if (strcmp(tok, "if_weak") == 0) {
+        *out_cond = RG_EFF_COND_IF_WEAK;
+        return true;
+    }
+    if (strcmp(tok, "if_vuln") == 0) {
+        *out_cond = RG_EFF_COND_IF_VULN;
+        return true;
+    }
+    return false;
+}
+
 int rg_skill_parse_effects(const char *raw, rg_skill_effect_t out_effects[RG_SKILL_MAX_EFFECTS]) {
     if (!raw || !out_effects || *raw == '\0') {
         return 0;
@@ -51,24 +87,41 @@ int rg_skill_parse_effects(const char *raw, rg_skill_effect_t out_effects[RG_SKI
 
         trim_whitespace(part);
         if (*part != '\0') {
-            char *colon1 = strchr(part, ':');
-            if (colon1) {
-                *colon1 = '\0';
-                char *target = part;
-                char *rest1 = colon1 + 1;
-                char *colon2 = strchr(rest1, ':');
-                if (colon2) {
-                    *colon2 = '\0';
-                    char *type = rest1;
-                    char *amount = colon2 + 1;
+            char *tokens[4];
+            int tok_count = 0;
+            char *cursor = part;
+            while (cursor != NULL && tok_count < 4) {
+                tokens[tok_count++] = cursor;
+                char *colon = strchr(cursor, ':');
+                if (colon != NULL) {
+                    *colon = '\0';
+                    cursor = colon + 1;
+                } else {
+                    cursor = NULL;
+                }
+            }
 
-                    trim_whitespace(target);
-                    trim_whitespace(type);
-                    trim_whitespace(amount);
-                    str_to_lower(target);
-                    str_to_lower(type);
+            if (tok_count == 3 || tok_count == 4) {
+                for (int i = 0; i < tok_count; i++) {
+                    trim_whitespace(tokens[i]);
+                    str_to_lower(tokens[i]);
+                }
+
+                rg_effect_condition_t cond = RG_EFF_COND_NONE;
+                bool valid = true;
+                int base = 0;
+                if (tok_count == 4) {
+                    valid = rg_parse_effect_condition(tokens[0], &cond);
+                    base = 1;
+                }
+
+                if (valid) {
+                    const char *target = tokens[base];
+                    const char *type = tokens[base + 1];
+                    const char *amount = tokens[base + 2];
 
                     rg_skill_effect_t *eff = &out_effects[count];
+                    eff->condition = cond;
                     eff->target_self = (strcmp(target, "self") == 0);
                     strncpy(eff->effect_type, type, sizeof(eff->effect_type) - 1);
                     eff->effect_type[sizeof(eff->effect_type) - 1] = '\0';
