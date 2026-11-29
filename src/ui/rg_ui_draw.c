@@ -1172,26 +1172,90 @@ static bool rg_ui_shop_slot_flashed(const rg_ui_shop_t *state, int column, int r
     return row == state->action_row || row == state->action_dst_row;
 }
 
+static const char *rg_ui_armor_rarity_label(int level) {
+    if (level <= 1) {
+        return "COMMON";
+    }
+    if (level == 2) {
+        return "UNCOMMON";
+    }
+    if (level == 3) {
+        return "RARE";
+    }
+    if (level == 4) {
+        return "EPIC";
+    }
+    return "LEGEND";
+}
+
+static uint32_t rg_ui_armor_rarity_color(int level, bool border) {
+    if (level <= 1) {
+        return border ? RG_UI_PAL_BORDER : RG_UI_PAL_TEXT_DIM;
+    }
+    if (level == 2) {
+        return border ? 26 : RG_UI_PAL_STAT_HP;
+    }
+    if (level == 3) {
+        return border ? 29 : RG_UI_PAL_MP;
+    }
+    if (level == 4) {
+        return RG_UI_PAL_STAT_MAG;
+    }
+    return border ? RG_UI_PAL_HIGHLIGHT : RG_UI_PAL_GOLD;
+}
+
+static uint32_t rg_ui_armor_sprite_id(const rg_armor_t *armor) {
+    int slot;
+    int art;
+
+    if (armor == NULL) {
+        return 0;
+    }
+    slot = (int)armor->slot;
+    if (slot < 0 || slot >= RG_ARMOR_SLOT_COUNT) {
+        slot = 0;
+    }
+    art = armor->art_index;
+    if (art < 0) {
+        art = 0;
+    }
+    /* equipment16.png is 128x16 (8 tiles: 0..3 armor slots, 4..7 weapons). */
+    if (slot >= RG_ARMOR_SLOT_WEAPON1) {
+        return (uint32_t)(4 + ((slot - 4 + art) % 4));
+    }
+    return (uint32_t)slot;
+}
+
 static void rg_ui_draw_armor_card(const rg_ui_shop_t *state, const rg_armor_t *armor, int index,
                                   int x, int y, int w, int h, uint64_t frame) {
     bool selected = (state->armor_index == index);
+    uint32_t rarity_border = rg_ui_armor_rarity_color(armor->level, true);
+    uint32_t rarity_text = rg_ui_armor_rarity_color(armor->level, false);
+    uint64_t sheet = rg_ui_equip_sheet();
     char name[RG_ARMOR_NAME_MAX];
+    char tier[24];
+    int text_cols = (w - 24) / rg_ui_font_advance(RG_UI_FONT_BODY);
     int shown = 0;
     int i;
 
     rg_ui_draw_clean_frame(x, y, w, h,
-                           rg_ui_color(selected ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_BORDER));
+                           selected ? rg_ui_color(RG_UI_COLOR_HIGHLIGHT) : rarity_border);
     if (selected && (state->armor_modal ? rg_ui_cursor_on(frame) : true)) {
-        riv_draw_rect_line(x + 1, y + 1, w - 2, h - 2, rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+        riv_draw_rect_line(x + 1, y + 1, w - 2, h - 2, rarity_border);
     }
 
-    rg_ui_copy_trunc(name, (int)sizeof(name), armor->display_name,
-                     (w - 6) / rg_ui_font_advance(RG_UI_FONT_BODY));
-    rg_ui_draw_text_plain(name, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y + 3, 1,
-                          rg_ui_color(RG_UI_COLOR_GOLD));
-    rg_ui_draw_text_plain(rg_armor_slot_name(armor->slot), RG_UI_FONT_BODY, RIV_CENTER, x + w / 2,
-                          y + 10, 1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
-    riv_draw_rect_fill(x + 4, y + 17, w - 8, 1, RG_UI_PAL_BORDER);
+    if (sheet != 0) {
+        riv_draw_rect_line(x + 2, y + 2, 18, 18, rarity_border);
+        riv_draw_sprite(rg_ui_armor_sprite_id(armor), sheet, x + 3, y + 3, 1, 1, 1, 1);
+    }
+
+    rg_ui_copy_trunc(name, (int)sizeof(name), armor->display_name, text_cols);
+    rg_ui_draw_text_plain(name, RG_UI_FONT_BODY, RIV_TOPLEFT, x + 22, y + 3, 1, rarity_text);
+    riv_snprintf(tier, sizeof(tier), "L%d %s", armor->level,
+                 rg_ui_armor_rarity_label(armor->level));
+    rg_ui_copy_trunc(tier, (int)sizeof(tier), tier, text_cols);
+    rg_ui_draw_text_plain(tier, RG_UI_FONT_BODY, RIV_TOPLEFT, x + 22, y + 11, 1, rarity_text);
+    riv_draw_rect_fill(x + 4, y + 20, w - 8, 1, RG_UI_PAL_BORDER);
 
     for (i = 0; i < RG_UI_STAT_COUNT && shown < 7; i++) {
         rg_ui_stat_t stat = (rg_ui_stat_t)i;
@@ -1202,7 +1266,7 @@ static void rg_ui_draw_armor_card(const rg_ui_shop_t *state, const rg_armor_t *a
         if (val == 0) {
             continue;
         }
-        sy = y + 20 + shown * 8;
+        sy = y + 22 + shown * 7;
         rg_ui_stat_text(buf, (int)sizeof(buf), val, stat);
         rg_ui_draw_text_plain(rg_ui_stat_label(stat), RG_UI_FONT_BODY, RIV_TOPLEFT, x + 4, sy, 1,
                               rg_ui_stat_color(stat));
@@ -1757,8 +1821,9 @@ static void rg_ui_draw_gear_row(const rg_ui_shop_t *state, const rg_player_t *pl
     if (opt->present) {
         uint64_t sheet = rg_ui_equip_sheet();
 
+        riv_draw_rect_line(x + 11, y - 3, 18, 18, rg_ui_armor_rarity_color(opt->item.level, true));
         if (sheet != 0) {
-            riv_draw_sprite((uint32_t)slot, sheet, x + 12, y - 2, 1, 1, 1, 1);
+            riv_draw_sprite(rg_ui_armor_sprite_id(&opt->item), sheet, x + 12, y - 2, 1, 1, 1, 1);
         }
     } else {
         riv_draw_rect_line(x + 13, y - 1, 14, 14, rg_ui_color(RG_UI_COLOR_BORDER));
@@ -1768,14 +1833,18 @@ static void rg_ui_draw_gear_row(const rg_ui_shop_t *state, const rg_player_t *pl
                             opt->present ? &opt->item : NULL);
     rg_ui_copy_trunc(line, (int)sizeof(line), line, (w - 34) / rg_ui_font_advance(RG_UI_FONT_BODY));
     riv_draw_text(line, RG_UI_FONT_BODY, RIV_TOPLEFT, x + 30, y + 3, 1,
-                  rg_ui_color(opt->present ? (is_cursor ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_TEXT)
-                                           : RG_UI_COLOR_TEXT_DIM));
+                  opt->present ? (is_cursor ? rg_ui_color(RG_UI_COLOR_HIGHLIGHT)
+                                            : rg_ui_armor_rarity_color(opt->item.level, false))
+                               : rg_ui_color(RG_UI_COLOR_TEXT_DIM));
 }
 
 /* The full stat block of the gear cursor's item (or a hint when empty). */
 static void rg_ui_draw_gear_detail(const rg_player_t *player, int slot, int x, int y, int w) {
     const rg_armor_opt_t *opt = &player->equipment[slot];
+    uint32_t rarity_text;
     char name[RG_ARMOR_NAME_MAX];
+    char sub[32];
+    int cols = (w - 8) / rg_ui_font_advance(RG_UI_FONT_BODY);
     int i;
 
     if (!opt->present) {
@@ -1786,12 +1855,13 @@ static void rg_ui_draw_gear_detail(const rg_player_t *player, int slot, int x, i
         return;
     }
 
-    rg_ui_copy_trunc(name, (int)sizeof(name), opt->item.display_name,
-                     (w - 8) / rg_ui_font_advance(RG_UI_FONT_BODY));
-    riv_draw_text(name, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y, 1,
-                  rg_ui_color(RG_UI_COLOR_GOLD));
-    riv_draw_text(rg_armor_slot_name((rg_armor_slot_t)slot), RG_UI_FONT_BODY, RIV_CENTER, x + w / 2,
-                  y + 8, 1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    rarity_text = rg_ui_armor_rarity_color(opt->item.level, false);
+    rg_ui_copy_trunc(name, (int)sizeof(name), opt->item.display_name, cols);
+    riv_draw_text(name, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y, 1, rarity_text);
+    riv_snprintf(sub, sizeof(sub), "%s L%d %s", rg_armor_slot_name((rg_armor_slot_t)slot),
+                 opt->item.level, rg_ui_armor_rarity_label(opt->item.level));
+    rg_ui_copy_trunc(sub, (int)sizeof(sub), sub, cols);
+    riv_draw_text(sub, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y + 8, 1, rarity_text);
 
     for (i = 0; i < RG_UI_STAT_COUNT; i++) {
         rg_ui_stat_t stat = (rg_ui_stat_t)i;
