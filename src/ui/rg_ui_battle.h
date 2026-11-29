@@ -36,7 +36,9 @@ typedef struct {
     uint64_t start; /* frame the turn resolved */
     rg_fx_t amount; /* hp damage, fixed point, formatted at draw time */
     bool on_enemy;  /* whose niche the number rises from */
-    int lane;       /* 0..2, staggers simultaneous hits */
+    bool is_crit;
+    bool is_fatigue;
+    int lane; /* 0..2, staggers simultaneous hits */
 } rg_ui_battle_float_t;
 
 /*

@@ -1462,6 +1462,29 @@ static int rg_ui_draw_segments(int x, int y, int max_x, int line_h, int lines,
 }
 
 /* Line height of the tooltip's body: 6px glyph + 2px breathing room. */
+static const char *rg_ui_effect_cond_tag(rg_effect_condition_t cond) {
+    switch (cond) {
+    case RG_EFF_COND_SLOT0:
+        return "[S1] ";
+    case RG_EFF_COND_SLOT_LAST:
+        return "[SL] ";
+    case RG_EFF_COND_IF_BURN:
+        return "[IF:BRN] ";
+    case RG_EFF_COND_IF_BLEED:
+        return "[IF:BLD] ";
+    case RG_EFF_COND_IF_POISON:
+        return "[IF:PSN] ";
+    case RG_EFF_COND_IF_SHIELD:
+        return "[IF:SHD] ";
+    case RG_EFF_COND_IF_WEAK:
+        return "[IF:WK] ";
+    case RG_EFF_COND_IF_VULN:
+        return "[IF:VLN] ";
+    default:
+        return "";
+    }
+}
+
 #define RG_UI_TOOLTIP_LINE_H 8
 /* Body rows the description band fits under the skill's name + divider. */
 #define RG_UI_TOOLTIP_LINES 4
@@ -1556,16 +1579,21 @@ static void rg_ui_draw_skill_tooltip(const rg_skill_def_t *skill, const rg_stats
     /* Effects — scannable uppercase tags with bone-bright numbers. */
     for (i = 0; i < skill->effect_count && rows < RG_UI_TOOLTIP_LINES; i++, rows++) {
         const rg_skill_effect_t *effect = &skill->effects[i];
+        const char *cond_tag = rg_ui_effect_cond_tag(effect->condition);
+        int seg_count = 0;
 
         rg_ui_text_fx(eff_num, (int)sizeof(eff_num), rg_fx_from_double(effect->amount), 0);
         riv_snprintf(eff_amt, sizeof(eff_amt), "+%s ", eff_num);
         rg_ui_upper_copy(eff_type, (int)sizeof(eff_type), effect->effect_type);
-        segs[0] = (rg_ui_seg_t){effect->target_self ? "SELF " : "TARGET ",
-                                rg_ui_color(RG_UI_COLOR_TEXT_DIM)};
-        segs[1] = (rg_ui_seg_t){eff_amt, rg_ui_color(RG_UI_COLOR_TEXT)};
-        segs[2] = (rg_ui_seg_t){eff_type, rg_ui_effect_color(effect->effect_type)};
+        if (cond_tag[0] != '\0') {
+            segs[seg_count++] = (rg_ui_seg_t){cond_tag, rg_ui_color(RG_UI_COLOR_GOLD)};
+        }
+        segs[seg_count++] = (rg_ui_seg_t){effect->target_self ? "SELF " : "TARGET ",
+                                          rg_ui_color(RG_UI_COLOR_TEXT_DIM)};
+        segs[seg_count++] = (rg_ui_seg_t){eff_amt, rg_ui_color(RG_UI_COLOR_TEXT)};
+        segs[seg_count++] = (rg_ui_seg_t){eff_type, rg_ui_effect_color(effect->effect_type)};
         rg_ui_draw_segments(x, y + rows * RG_UI_TOOLTIP_LINE_H, max_x, RG_UI_TOOLTIP_LINE_H, 1,
-                            segs, 3);
+                            segs, seg_count);
     }
 }
 
@@ -1907,8 +1935,8 @@ static void rg_ui_draw_battle_side(int x, int y, bool right, const char *name, i
                                    const rg_stats_t *stats, const rg_ui_battle_gauge_t *gauge,
                                    const rg_skill_def_t *const *build, int unlocked, int next_index,
                                    rg_ui_color_t accent, const rg_status_t *status,
-                                   uint64_t sprite_sheet, int sprite_cell, int slide,
-                                   uint64_t frame) {
+                                   bool low_mp_fatigue, bool is_boss, uint64_t sprite_sheet,
+                                   int sprite_cell, int slide, uint64_t frame) {
     const int col_w = RG_UI_BATTLE_COL_W;
     int sprite_x = right ? x + col_w - 32 : x;
     int name_dx = right ? x + col_w - 34 : x + 34;
@@ -1935,8 +1963,14 @@ static void rg_ui_draw_battle_side(int x, int y, bool right, const char *name, i
         /* Niche floor is the old flat backdrop colour: the theme portraits are
          * drawn for it, and it sits above the darkened art. */
         riv_draw_rect_fill(sprite_x - 1, y - 1, 34, 34, rg_ui_color(RG_UI_COLOR_BG));
-        riv_draw_rect_line(sprite_x - 1, y - 1, 34, 34,
-                           rg_ui_color(gauge->hit ? RG_UI_COLOR_DANGER : RG_UI_COLOR_BORDER));
+        if (is_boss) {
+            riv_draw_rect_line(sprite_x - 2, y - 2, 36, 36, rg_ui_color(RG_UI_COLOR_HP));
+            riv_draw_rect_line(sprite_x - 1, y - 1, 34, 34,
+                               rg_ui_color(gauge->hit ? RG_UI_COLOR_DANGER : RG_UI_COLOR_GOLD));
+        } else {
+            riv_draw_rect_line(sprite_x - 1, y - 1, 34, 34,
+                               rg_ui_color(gauge->hit ? RG_UI_COLOR_DANGER : RG_UI_COLOR_BORDER));
+        }
         riv_draw_sprite((uint32_t)sprite_cell, sprite_sheet, sprite_x + shake, y, 1, 1, 1, 1);
         if (gauge->hit) {
             rg_ui_draw_dither(RG_UI_DITHER_HIT, sprite_x, y, 32, 32);
@@ -1944,9 +1978,18 @@ static void rg_ui_draw_battle_side(int x, int y, bool right, const char *name, i
     }
 
     /* Name + level, on the inner side of the portrait. */
-    riv_draw_text(name, RG_UI_FONT_HEAD, name_align, name_dx, y, 1, rg_ui_color(accent));
-    riv_draw_text(riv_tprintf("LV %d", level), RG_UI_FONT_BODY, name_align, name_dx, y + 9, 1,
-                  rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    if (is_boss) {
+        riv_draw_text("BOSS", RG_UI_FONT_HEAD, name_align, name_dx, y, 1,
+                      rg_ui_color(RG_UI_COLOR_GOLD));
+        riv_draw_text(name, RG_UI_FONT_BODY, name_align, name_dx, y + 9, 1,
+                      rg_ui_color(RG_UI_COLOR_GOLD));
+        riv_draw_text(riv_tprintf("LV %d", level), RG_UI_FONT_BODY, name_align, name_dx, y + 17, 1,
+                      rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    } else {
+        riv_draw_text(name, RG_UI_FONT_HEAD, name_align, name_dx, y, 1, rg_ui_color(accent));
+        riv_draw_text(riv_tprintf("LV %d", level), RG_UI_FONT_BODY, name_align, name_dx, y + 9, 1,
+                      rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    }
 
     /* HP/MP gauges below the portrait, ticking towards the real values. The HP
      * gauge blinks red while it is in the last quarter of the bar: a lethal
@@ -1961,6 +2004,10 @@ static void rg_ui_draw_battle_side(int x, int y, bool right, const char *name, i
                           stats->total_mp > 0 && gauge->mp * 4 < stats->total_mp &&
                               rg_fx_blink(frame, 6) != 0,
                           riv_tprintf("MP %s", buf));
+    if (low_mp_fatigue) {
+        riv_draw_text("FTG", RG_UI_FONT_BODY, RIV_TOPRIGHT, x + col_w - 2, y + 43, 1,
+                      rg_ui_color(RG_UI_COLOR_DANGER));
+    }
 
     /* Active status effects: [8x8 icon][value] chips. */
     rg_ui_draw_status_row(status, x, y + 51);
@@ -2057,8 +2104,16 @@ static void rg_ui_draw_battle_floats(const rg_ui_battle_t *state, uint64_t frame
         y = RG_UI_BATTLE_FLOAT_Y +
             rg_fx_ramp(fl->start, frame, RG_UI_BATTLE_FLOAT_FRAMES, 0, -RG_UI_BATTLE_FLOAT_RISE);
         rg_ui_text_fx(buf, (int)sizeof(buf), fl->amount, 0);
-        riv_draw_text(buf, RG_UI_FONT_BODY, RIV_TOPLEFT, x, y, 1,
-                      rg_ui_color(fl->on_enemy ? RG_UI_COLOR_HP : RG_UI_COLOR_GOLD));
+        if (fl->is_fatigue) {
+            riv_draw_text(riv_tprintf("-%s FTG", buf), RG_UI_FONT_BODY, RIV_TOPLEFT, x, y, 1,
+                          rg_ui_color(RG_UI_COLOR_DANGER));
+        } else if (fl->is_crit) {
+            riv_draw_text(riv_tprintf("%s!", buf), RG_UI_FONT_BODY, RIV_TOPLEFT, x, y, 1,
+                          rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+        } else {
+            riv_draw_text(buf, RG_UI_FONT_BODY, RIV_TOPLEFT, x, y, 1,
+                          rg_ui_color(fl->on_enemy ? RG_UI_COLOR_HP : RG_UI_COLOR_GOLD));
+        }
     }
 }
 
@@ -2090,15 +2145,25 @@ void rg_ui_draw_battle(const rg_ui_battle_t *state, const rg_game_run_t *run,
     int i;
     bool damaged = false;
 
+    bool p_fatigue = false;
+    bool e_fatigue = false;
+
     rg_ui_draw_backdrop(RG_UI_SCREEN_BATTLE);
 
     if (battle != NULL) {
+        const rg_skill_def_t *p_skill = rg_battle_player_next_skill(battle);
+        const rg_skill_def_t *e_skill = rg_battle_enemy_next_skill(battle);
+
         p_total = rg_battle_player_rotation_size(battle);
         e_total = rg_battle_enemy_rotation_size(battle);
         p_next = rg_battle_player_next_slot_index(battle);
         e_next = rg_battle_enemy_next_slot_index(battle);
         p_status = &battle->player_status;
         e_status = &battle->enemy_status;
+        p_fatigue = (run->player.stats.mp <= 0) ||
+                    (p_skill != NULL && rg_fx_from_double(p_skill->mp_cost) > run->player.stats.mp);
+        e_fatigue = (run->enemy.stats.mp <= 0) ||
+                    (e_skill != NULL && rg_fx_from_double(e_skill->mp_cost) > run->enemy.stats.mp);
     }
 
     e_sprite = run->enemy.sprite;
@@ -2141,13 +2206,16 @@ void rg_ui_draw_battle(const rg_ui_battle_t *state, const rg_game_run_t *run,
         }
     }
 
+    const char *enemy_name = (run->enemy.title[0] != '\0') ? run->enemy.title : "ENEMY";
     rg_ui_draw_battle_side(4, 4, false, run->player.character_class_name, run->player.level,
                            &run->player.stats, &p_gauge, run->player.build, p_total, p_next,
-                           RG_UI_COLOR_GOLD, p_status, rg_ui_char_sheet(), 0, p_slide, frame);
-    rg_ui_draw_battle_side(124, 4, true, "ENEMY", run->enemy.level, &run->enemy.stats, &e_gauge,
-                           run->enemy.build, e_total, e_next, RG_UI_COLOR_DANGER, e_status,
-                           rg_ui_enemy_sheet(), rg_ui_enemy_cell_by_sprite[e_sprite], e_slide,
-                           frame);
+                           RG_UI_COLOR_GOLD, p_status, p_fatigue, false, rg_ui_char_sheet(), 0,
+                           p_slide, frame);
+    rg_ui_draw_battle_side(124, 4, true, enemy_name, run->enemy.level, &run->enemy.stats, &e_gauge,
+                           run->enemy.build, e_total, e_next,
+                           run->enemy.is_boss ? RG_UI_COLOR_GOLD : RG_UI_COLOR_DANGER, e_status,
+                           e_fatigue, run->enemy.is_boss, rg_ui_enemy_sheet(),
+                           rg_ui_enemy_cell_by_sprite[e_sprite], e_slide, frame);
 
     /* Vertical divider: stops above the per-hit log band. */
     riv_draw_rect_fill(119, 2, 1, RG_UI_BATTLE_LOG_Y - 4, rg_ui_color(RG_UI_COLOR_BORDER));
