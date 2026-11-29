@@ -40,6 +40,7 @@ typedef enum {
     RG_UI_ACTION_PREV_PANEL, /* Q: cycle focus back */
     RG_UI_ACTION_SELL,       /* C / Delete: the shop's sell shortcut */
     RG_UI_ACTION_REFRESH,    /* X: the shop's refresh shortcut */
+    RG_UI_ACTION_FREEZE,     /* F / gamepad Y: freeze/unfreeze shop offer */
     RG_UI_ACTION_FIGHT       /* Enter / Space: commit, start the battle */
 } rg_ui_action_t;
 

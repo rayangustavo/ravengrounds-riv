@@ -1328,17 +1328,23 @@ static void rg_ui_draw_shop_armor_modal(const rg_ui_shop_t *state, const rg_game
 
 /* Draw a single 16x16 icon slot with cursor/highlight for the given (column,row). */
 static void rg_ui_draw_skill_icon_slot(const rg_ui_shop_t *state, const rg_skill_def_t *skill,
-                                       int column, int row, int x, int y, uint64_t frame) {
+                                       int column, int row, int x, int y, bool frozen,
+                                       uint64_t frame) {
     bool is_cursor = (state->column == column && state->row == row && !state->armor_modal);
     bool is_held = state->holding && state->hold_column == column && state->hold_row == row;
     bool flashed = rg_ui_shop_slot_flashed(state, column, row, frame);
     uint32_t color = is_cursor ? rg_ui_color(is_held ? RG_UI_COLOR_GOLD : RG_UI_COLOR_HIGHLIGHT)
-                               : rg_ui_color(RG_UI_COLOR_BORDER);
+                               : rg_ui_color(frozen ? RG_UI_COLOR_MP : RG_UI_COLOR_BORDER);
 
     /* Background panel. */
     riv_draw_rect_fill(x - 1, y - 1, RG_UI_SKILL_ICON_SIZE + 2, RG_UI_SKILL_ICON_SIZE + 2,
                        rg_ui_color(RG_UI_COLOR_PANEL));
     riv_draw_rect_line(x - 1, y - 1, RG_UI_SKILL_ICON_SIZE + 2, RG_UI_SKILL_ICON_SIZE + 2, color);
+
+    if (frozen && !is_held) {
+        riv_draw_rect_line(x - 2, y - 2, RG_UI_SKILL_ICON_SIZE + 4, RG_UI_SKILL_ICON_SIZE + 4,
+                           rg_ui_color(RG_UI_COLOR_MP));
+    }
 
     /* A slot the market just touched lights its frame gold for a few frames. */
     if (flashed) {
@@ -1357,6 +1363,12 @@ static void rg_ui_draw_skill_icon_slot(const rg_ui_shop_t *state, const rg_skill
     } else {
         riv_draw_rect_fill(x + RG_UI_SKILL_ICON_SIZE / 2 - 2, y + RG_UI_SKILL_ICON_SIZE / 2 - 2, 4,
                            4, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    }
+
+    if (frozen) {
+        riv_draw_rect_fill(x + RG_UI_SKILL_ICON_SIZE - 5, y, 5, 7, RG_UI_PAL_SHADOW);
+        rg_ui_draw_text_plain("F", RG_UI_FONT_BODY, RIV_TOPLEFT, x + RG_UI_SKILL_ICON_SIZE - 4,
+                              y + 1, 1, rg_ui_color(RG_UI_COLOR_MP));
     }
 }
 
@@ -1592,8 +1604,9 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
     for (i = 0; i < RG_UI_SHOP_ROWS; i++) {
         const rg_skill_def_t *skill =
             rg_ui_shop_slot_skill(&run->shop, &run->player, RG_UI_SHOP_COLUMN_OFFERS, i);
+        bool frozen = rg_skill_shop_is_frozen(&run->shop, i);
         rg_ui_draw_skill_icon_slot(state, skill, RG_UI_SHOP_COLUMN_OFFERS, i, icon_x + i * 20,
-                                   icon_y_offers, frame);
+                                   icon_y_offers, frozen, frame);
     }
 
     /* Refresh sweep across the offer row. */
@@ -1613,7 +1626,7 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
         const rg_skill_def_t *skill =
             rg_ui_shop_slot_skill(&run->shop, &run->player, RG_UI_SHOP_COLUMN_BUILD, i);
         rg_ui_draw_skill_icon_slot(state, skill, RG_UI_SHOP_COLUMN_BUILD, i, icon_x + i * 20,
-                                   icon_y_build, frame);
+                                   icon_y_build, false, frame);
     }
 
     /* Live TRAITS panel (x=165, y=22, w=72, h=50). */
@@ -1648,8 +1661,16 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
     rg_ui_draw_clean_frame(desc_x, desc_y, desc_w, desc_h, rg_ui_color(RG_UI_COLOR_BORDER));
     if (cursor_skill != NULL) {
         if (state->column == RG_UI_SHOP_COLUMN_OFFERS && run->shop.config != NULL) {
-            riv_snprintf(buf, sizeof(buf), "%s - %d SP", cursor_skill->display_name,
-                         run->shop.config->shop_buy_cost);
+            if (rg_skill_shop_is_frozen(&run->shop, state->row)) {
+                riv_snprintf(buf, sizeof(buf), "%s - %dSP [F]", cursor_skill->display_name,
+                             run->shop.config->shop_buy_cost);
+            } else {
+                riv_snprintf(buf, sizeof(buf), "%s - %d SP", cursor_skill->display_name,
+                             run->shop.config->shop_buy_cost);
+            }
+        } else if (state->column == RG_UI_SHOP_COLUMN_BUILD && run->shop.config != NULL) {
+            int sell_val = rg_skill_shop_sell_value(&run->shop, cursor_skill);
+            riv_snprintf(buf, sizeof(buf), "%s (+%dSP)", cursor_skill->display_name, sell_val);
         } else {
             riv_snprintf(buf, sizeof(buf), "%s", cursor_skill->display_name);
         }
@@ -1679,11 +1700,12 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
             {"ARROWS", "move", RG_UI_COLOR_GOLD},
             {"Z", state->holding ? "drop" : "pick",
              state->holding ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_GOLD},
+            {"F", "freeze", RG_UI_COLOR_MP},
             {"C", "sell", RG_UI_COLOR_GOLD},
             {"X", "roll", RG_UI_COLOR_GOLD},
             {"ENTER", "fight", RG_UI_COLOR_HIGHLIGHT},
         };
-        rg_ui_draw_footer_hints(hints, 5, 8);
+        rg_ui_draw_footer_hints(hints, 6, 8);
     }
 }
 

@@ -279,6 +279,13 @@ rg_ui_shop_command_t rg_ui_shop_handle(rg_ui_shop_t *state, rg_ui_action_t actio
     case RG_UI_ACTION_REFRESH:
         command.kind = RG_UI_SHOP_COMMAND_REFRESH;
         break;
+    case RG_UI_ACTION_FREEZE:
+        if (state->column == RG_UI_SHOP_COLUMN_OFFERS &&
+            rg_ui_shop_slot_skill(shop, player, RG_UI_SHOP_COLUMN_OFFERS, state->row) != NULL) {
+            command.kind = RG_UI_SHOP_COMMAND_TOGGLE_FREEZE;
+            command.src_row = state->row;
+        }
+        break;
     case RG_UI_ACTION_FIGHT:
         command.kind = RG_UI_SHOP_COMMAND_FIGHT;
         break;

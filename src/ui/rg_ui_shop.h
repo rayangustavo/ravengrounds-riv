@@ -45,6 +45,7 @@ typedef enum {
     RG_UI_SHOP_COMMAND_SWAP_OFFERS, /* offers src_row <-> offers dst_row */
     RG_UI_SHOP_COMMAND_SWAP_BUILD,  /* build src_row <-> build dst_row */
     RG_UI_SHOP_COMMAND_REFRESH,
+    RG_UI_SHOP_COMMAND_TOGGLE_FREEZE, /* freeze/unfreeze offer slot `src_row` */
     RG_UI_SHOP_COMMAND_FIGHT,
     RG_UI_SHOP_COMMAND_CONFIRM_ARMOR /* equip armour choice `src_row` */
 } rg_ui_shop_command_kind_t;
