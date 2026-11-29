@@ -8,11 +8,43 @@
 6,Smite,30.0,80.0,10.0,1,2,1,80,0,160,0,3,11,0,Calls down radiant celestial judgment upon the target.,4,self:shield:20,7
 7,Arcane Pulse,0.0,100.0,10.0,1,3,1,96,0,192,0,2,14,0,Releases a pulsating shockwave of raw mystic reverberation.,4,target:poison:10,1
 8,Fireball,0.0,110.0,12.0,1,3,1,112,0,224,0,2,16,0,Hurls a roiling sphere of volatile elemental flame.,4,target:burn:15,2
-9,Wind Arrow+,200.0,0.0,20.0,0,1,2,0,16,0,32,2,18,0,Discharges an empowered tempest bolt piercing through barriers.,0,target:vulnerable:2,4
-10,Bash+,160.0,60.0,10.0,0,1,2,16,16,32,32,3,20,0,Slams violently into the foe with earth-shattering concussive force.,0,self:shield:50;target:weak:2,5
-11,Quick Slash+,300.0,0.0,40.0,0,2,2,32,16,64,32,2,23,0,Unleashes an instantaneous flurry of lethal lacerations.,0,target:bleed:16,3
-12,Cyclone+,0.0,160.0,20.0,1,2,2,48,16,96,32,2,25,0,Unleashes a raging storm of arcane blades eviscerating the enemy.,0,target:weak:3,6
-13,Brutal Strike+,200.0,0.0,1.0,0,1,2,64,16,128,32,2,27,0,Brings down a devastating executioner blow with brutal weight.,0,target:bleed:24,0
-14,Smite+,60.0,160.0,20.0,1,2,2,80,16,160,32,3,29,0,Channels overwhelming divine fury in a blinding pillar of smiting light.,0,self:shield:40,7
-15,Arcane Pulse+,0.0,200.0,20.0,1,3,2,96,16,192,32,2,32,0,Detonates concentrated mystic resonances shattering eldritch defenses.,0,target:poison:20,1
-16,Fireball+,0.0,220.0,24.0,1,3,2,112,16,224,32,2,34,0,Ignites a catastrophic conflagration of hellfire engulfing the battlefield.,0,target:burn:30,2
+9,Vanguard Cleave,115.0,0.0,12.0,0,2,1,64,0,128,0,2,9,0,Sweeps the frontline; raises a shield if cast from slot 1.,4,slot0:self:shield:20;target:bleed:8,0
+10,Executioner,140.0,0.0,18.0,0,3,1,64,0,128,0,2,9,0,Punishes bleeding foes with a crushing vulnerable mark.,4,if_bleed:target:vulnerable:2,0
+11,Venom Hex,0.0,80.0,10.0,1,1,1,96,0,192,0,2,14,0,Curses the target with toxin; weakens foes from slot 1.,4,target:poison:12;slot0:target:weak:1,1
+12,Soul Blight,0.0,95.0,14.0,1,2,1,96,0,192,0,2,14,0,Rends flesh and ignites poisoned targets with witchfire.,4,target:bleed:10;if_poison:target:burn:14,1
+13,Ember Bolt,0.0,90.0,8.0,1,1,1,112,0,224,0,2,16,0,Fires a focused spark that intensifies when opening the turn.,4,target:burn:10;slot0:target:burn:8,2
+14,Pyre Finale,0.0,125.0,16.0,1,2,1,112,0,224,0,2,16,0,Explodes burning foes and scorches heavily on the final slot.,4,if_burn:target:vulnerable:2;slot_last:target:burn:18,2
+15,Gutter Shiv,95.0,0.0,8.0,0,1,1,32,0,64,0,2,5,0,Darts in from slot 1 to bleed and infect wounded targets.,4,slot0:target:bleed:10;if_bleed:target:poison:8,3
+16,Shadow Finisher,160.0,0.0,18.0,0,3,1,32,0,64,0,2,5,0,Marks exposed foes on the final slot and gouges vulnerable targets.,4,slot_last:target:vulnerable:2;if_vuln:target:bleed:16,3
+17,Barbed Volley,115.0,0.0,12.0,0,2,1,0,0,0,0,2,0,0,Rains jagged arrows; exposes foes when fired from slot 1.,4,target:bleed:10;slot0:target:vulnerable:1,4
+18,Piercing Shot,145.0,0.0,16.0,0,3,1,0,0,0,0,2,0,0,Skewers vulnerable targets and weakens foes on the final slot.,4,if_vuln:target:bleed:18;slot_last:target:weak:2,4
+19,Iron Bulwark,70.0,0.0,12.0,0,2,1,16,0,32,0,3,2,0,Braces behind heavy iron; gains extra guard in slot 1.,4,self:shield:35;slot0:self:shield:15,5
+20,Aegis Slam,120.0,40.0,16.0,0,3,1,16,0,32,0,3,2,0,Channels active shield into a staggering double-debuff slam.,4,if_shield:target:weak:2;if_shield:target:vulnerable:1,5
+21,Thorn Lash,55.0,55.0,10.0,1,1,1,48,0,96,0,2,7,0,Whips with toxic briars that tear into weakened enemies.,4,target:poison:8;if_weak:target:bleed:10,6
+22,Wild Surge,75.0,75.0,16.0,1,3,1,48,0,96,0,2,7,0,Wraps in bark and unleashes venom on the final rotation slot.,4,self:shield:20;slot_last:target:poison:16,6
+23,Sanctuary Ward,0.0,70.0,10.0,1,1,1,80,0,160,0,3,11,0,Raises a sacred barrier and dulls foes from slot 1.,4,self:shield:30;slot0:target:weak:1,7
+24,Holy Verdict,50.0,110.0,16.0,1,3,1,80,0,160,0,3,11,0,Bolsters an active ward and sears foes on the final slot.,4,if_shield:self:shield:25;slot_last:target:burn:16,7
+25,Wind Arrow+,200.0,0.0,20.0,0,1,2,0,16,0,32,2,18,0,Discharges an empowered tempest bolt piercing through barriers.,0,target:vulnerable:2,4
+26,Bash+,160.0,60.0,10.0,0,1,2,16,16,32,32,3,20,0,Slams violently into the foe with earth-shattering concussive force.,0,self:shield:50;target:weak:2,5
+27,Quick Slash+,300.0,0.0,40.0,0,2,2,32,16,64,32,2,23,0,Unleashes an instantaneous flurry of lethal lacerations.,0,target:bleed:16,3
+28,Cyclone+,0.0,160.0,20.0,1,2,2,48,16,96,32,2,25,0,Unleashes a raging storm of arcane blades eviscerating the enemy.,0,target:weak:3,6
+29,Brutal Strike+,200.0,0.0,1.0,0,1,2,64,16,128,32,2,27,0,Brings down a devastating executioner blow with brutal weight.,0,target:bleed:24,0
+30,Smite+,60.0,160.0,20.0,1,2,2,80,16,160,32,3,29,0,Channels overwhelming divine fury in a blinding pillar of light.,0,self:shield:40,7
+31,Arcane Pulse+,0.0,200.0,20.0,1,3,2,96,16,192,32,2,32,0,Detonates concentrated mystic resonances shattering eldritch defenses.,0,target:poison:20,1
+32,Fireball+,0.0,220.0,24.0,1,3,2,112,16,224,32,2,34,0,Ignites a catastrophic conflagration engulfing the battlefield.,0,target:burn:30,2
+33,Vanguard Cleave+,230.0,0.0,24.0,0,2,2,64,16,128,32,2,27,0,Cleaves with fortress momentum; raises a heavy shield in slot 1.,0,slot0:self:shield:40;target:bleed:16,0
+34,Executioner+,280.0,0.0,36.0,0,3,2,64,16,128,32,2,27,0,Decimates bleeding foes with a merciless vulnerable mark.,0,if_bleed:target:vulnerable:3,0
+35,Venom Hex+,0.0,160.0,20.0,1,1,2,96,16,192,32,2,32,0,Saturates the foe in blight; cripples targets from slot 1.,0,target:poison:24;slot0:target:weak:2,1
+36,Soul Blight+,0.0,190.0,28.0,1,2,2,96,16,192,32,2,32,0,Tears open poisoned veins with searing abyssal flame.,0,target:bleed:20;if_poison:target:burn:28,1
+37,Ember Bolt+,0.0,180.0,16.0,1,1,2,112,16,224,32,2,34,0,Hurls a white-hot lance that surges when opening the turn.,0,target:burn:20;slot0:target:burn:16,2
+38,Pyre Finale+,0.0,250.0,32.0,1,2,2,112,16,224,32,2,34,0,Detonates burning targets and scorches on the final slot.,0,if_burn:target:vulnerable:3;slot_last:target:burn:36,2
+39,Gutter Shiv+,190.0,0.0,16.0,0,1,2,32,16,64,32,2,23,0,Strikes from slot 1 with a poisoned blade into bleeding wounds.,0,slot0:target:bleed:20;if_bleed:target:poison:16,3
+40,Shadow Finisher+,320.0,0.0,36.0,0,3,2,32,16,64,32,2,23,0,Marks on the final slot and carves deep into vulnerable foes.,0,slot_last:target:vulnerable:3;if_vuln:target:bleed:32,3
+41,Barbed Volley+,230.0,0.0,24.0,0,2,2,0,16,0,32,2,18,0,Unleashes razor salvos; exposes foes from slot 1.,0,target:bleed:20;slot0:target:vulnerable:2,4
+42,Piercing Shot+,290.0,0.0,32.0,0,3,2,0,16,0,32,2,18,0,Impales vulnerable foes and weakens on the final slot.,0,if_vuln:target:bleed:36;slot_last:target:weak:3,4
+43,Iron Bulwark+,140.0,0.0,24.0,0,2,2,16,16,32,32,3,20,0,Forms an impenetrable wall; gains extra guard in slot 1.,0,self:shield:70;slot0:self:shield:30,5
+44,Aegis Slam+,240.0,80.0,32.0,0,3,2,16,16,32,32,3,20,0,Shatters enemy stance while shielded with twin debuffs.,0,if_shield:target:weak:3;if_shield:target:vulnerable:2,5
+45,Thorn Lash+,110.0,110.0,20.0,1,1,2,48,16,96,32,2,25,0,Rends weakened foes with venomous briars.,0,target:poison:16;if_weak:target:bleed:20,6
+46,Wild Surge+,150.0,150.0,32.0,1,3,2,48,16,96,32,2,25,0,Summons elder bark and deadly spores on the final slot.,0,self:shield:40;slot_last:target:poison:32,6
+47,Sanctuary Ward+,0.0,140.0,20.0,1,1,2,80,16,160,32,3,29,0,Projects an unyielding halo and humbles foes from slot 1.,0,self:shield:60;slot0:target:weak:2,7
+48,Holy Verdict+,100.0,220.0,32.0,1,3,2,80,16,160,32,3,29,0,Reinforces active wards and smites with sacred fire at the end.,0,if_shield:self:shield:50;slot_last:target:burn:32,7
