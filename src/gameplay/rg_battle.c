@@ -21,7 +21,7 @@ static void rg_turn_result_begin(rg_turn_result_t *result, int turn_number) {
 }
 
 static void rg_turn_add_event(rg_turn_result_t *result, const char *target, const char *type,
-                              rg_fx_t amount, rg_fx_t absorbed, rg_fx_t hp_damage) {
+                              rg_fx_t amount, rg_fx_t absorbed, rg_fx_t hp_damage, bool is_crit) {
     if (result->damage_event_count >= RG_BATTLE_MAX_DAMAGE_EVENTS) {
         return;
     }
@@ -31,6 +31,7 @@ static void rg_turn_add_event(rg_turn_result_t *result, const char *target, cons
     event->amount = amount;
     event->absorbed = absorbed;
     event->hp_damage = hp_damage;
+    event->is_crit = is_crit;
 }
 
 static void rg_turn_add_skill_cast(rg_turn_result_t *result, int class_id) {
@@ -40,12 +41,66 @@ static void rg_turn_add_skill_cast(rg_turn_result_t *result, int class_id) {
     result->skill_casts[result->skill_cast_count++] = class_id;
 }
 
+static bool rg_battle_str_eq_ci(const char *a, const char *b) {
+    for (; *a != '\0' && *b != '\0'; a++, b++) {
+        char ca = (*a >= 'A' && *a <= 'Z') ? (char)(*a - 'A' + 'a') : *a;
+        char cb = (*b >= 'A' && *b <= 'Z') ? (char)(*b - 'A' + 'a') : *b;
+        if (ca != cb) {
+            return false;
+        }
+    }
+    return *a == '\0' && *b == '\0';
+}
+
+static rg_stats_t rg_battle_effective_stats(const rg_battle_t *battle,
+                                            const rg_combatant_view_t *view,
+                                            bool apply_player_pierce) {
+    rg_stats_t eff = *view->stats;
+    if (view->is_player) {
+        eff.physical_power += battle->player_traits.add_physical_power;
+        eff.magic_power += battle->player_traits.add_magic_power;
+        eff.armor += battle->player_traits.add_armor;
+        eff.magic_resistance += battle->player_traits.add_magic_resistance;
+        eff.speed += battle->player_traits.add_speed;
+        eff.critical_chance += battle->player_traits.add_crit_chance;
+        eff.total_mp += battle->player_traits.add_max_mp;
+        eff.mp += battle->player_extra_mp;
+    } else if (apply_player_pierce && battle->player_traits.armor_pierce) {
+        eff.armor = rg_fx_mul_int_div(eff.armor, 3, 4);
+        eff.magic_resistance = rg_fx_mul_int_div(eff.magic_resistance, 3, 4);
+    }
+    return eff;
+}
+
+static void rg_battle_spend_player_mp(rg_battle_t *battle, rg_fx_t cost) {
+    if (battle->player_extra_mp >= cost) {
+        battle->player_extra_mp -= cost;
+        return;
+    }
+    cost -= battle->player_extra_mp;
+    battle->player_extra_mp = 0;
+    battle->player->stats.mp -= cost;
+}
+
+static void rg_battle_regen_player_mp(rg_battle_t *battle, rg_fx_t regen) {
+    rg_fx_t room = battle->player->stats.total_mp - battle->player->stats.mp;
+    if (room >= regen) {
+        battle->player->stats.mp += regen;
+        return;
+    }
+    battle->player->stats.mp = battle->player->stats.total_mp;
+    regen -= room;
+    battle->player_extra_mp =
+        rg_fx_clamp(battle->player_extra_mp + regen, 0, battle->player_traits.add_max_mp);
+}
+
 /* Applies a skill's effects to the user (self) or the target, scaling the
  * amount by the affinity multiplier when the player is attuned to the skill's
  * class. The original multiplies by 1.2; the exact rational 6/5 keeps integer
  * truncation in rg_status_apply_effect aligned with Godot's doubles. */
-static void rg_battle_apply_skill_effects(const rg_skill_def_t *skill, rg_status_t *user_status,
-                                          rg_status_t *target_status, bool has_affinity) {
+static void rg_battle_apply_skill_effects(const rg_battle_t *battle, const rg_skill_def_t *skill,
+                                          rg_status_t *user_status, rg_status_t *target_status,
+                                          bool has_affinity, bool actor_is_player) {
     if (skill == NULL || skill->effect_count <= 0) {
         return;
     }
@@ -55,6 +110,19 @@ static void rg_battle_apply_skill_effects(const rg_skill_def_t *skill, rg_status
         if (has_affinity) {
             amount = rg_fx_mul_int_div(amount, 6, 5);
         }
+        if (actor_is_player && !effect->target_self) {
+            if (battle->player_traits.extra_dot_stacks > 0 &&
+                (rg_battle_str_eq_ci(effect->effect_type, "burn") ||
+                 rg_battle_str_eq_ci(effect->effect_type, "poison") ||
+                 rg_battle_str_eq_ci(effect->effect_type, "bleed"))) {
+                amount += rg_fx_from_int(battle->player_traits.extra_dot_stacks);
+            }
+            if (battle->player_traits.extra_debuff_turns > 0 &&
+                (rg_battle_str_eq_ci(effect->effect_type, "weak") ||
+                 rg_battle_str_eq_ci(effect->effect_type, "vulnerable"))) {
+                amount += rg_fx_from_int(battle->player_traits.extra_debuff_turns);
+            }
+        }
         if (effect->target_self) {
             rg_status_apply_effect(user_status, effect->effect_type, amount);
         } else {
@@ -63,16 +131,26 @@ static void rg_battle_apply_skill_effects(const rg_skill_def_t *skill, rg_status
     }
 }
 
-static void rg_combatant_tick_start(rg_combatant_view_t *combatant, rg_fx_t defense_divisor,
-                                    rg_turn_result_t *result) {
+static void rg_combatant_tick_start(rg_battle_t *battle, rg_combatant_view_t *combatant,
+                                    rg_fx_t defense_divisor, rg_turn_result_t *result) {
+    rg_fx_t start_shd =
+        (combatant->is_player && battle->turn_number == 1) ? combatant->status->shield_value : 0;
+    rg_stats_t eff_stats = rg_battle_effective_stats(battle, combatant, false);
     rg_status_event_t events[RG_STATUS_MAX_EVENTS];
-    int count =
-        rg_status_tick_turn_start(combatant->status, combatant->stats, defense_divisor, events);
+    int count = rg_status_tick_turn_start(combatant->status, &eff_stats, defense_divisor, events);
+    combatant->stats->hp = eff_stats.hp;
+    if (start_shd > 0) {
+        combatant->status->shield_value = start_shd;
+    }
     for (int i = 0; i < count; i++) {
         if (events[i].type == RG_STATUS_EVENT_BURN_TICK) {
             rg_turn_add_event(result, combatant->side, "burn", events[i].amount, 0,
-                              events[i].amount);
+                              events[i].amount, false);
         }
+    }
+    if (combatant->is_player && !rg_stats_is_defeated(combatant->stats) &&
+        battle->player_traits.turn_start_shield > 0) {
+        combatant->status->shield_value += battle->player_traits.turn_start_shield;
     }
 }
 
@@ -82,26 +160,48 @@ static void rg_combatant_tick_end(rg_combatant_view_t *combatant, rg_turn_result
     for (int i = 0; i < count; i++) {
         if (events[i].type == RG_STATUS_EVENT_POISON_TICK) {
             rg_turn_add_event(result, combatant->side, "poison", events[i].amount, 0,
-                              events[i].amount);
+                              events[i].amount, false);
         }
     }
 }
 
 typedef enum { RG_ACTION_CONTINUED = 0, RG_ACTION_ACTOR_DIED = 1 } rg_action_status_t;
 
-/* Runs one combatant's action (bleed trigger, skill cast). Returns whether the
- * actor died to its own bleed before attacking. */
+/* Runs one combatant's action (fatigue check, bleed trigger, skill cast).
+ * Returns whether the actor died to fatigue or its own bleed. */
 static rg_action_status_t rg_combatant_action(rg_battle_t *battle, rg_combatant_view_t *actor,
                                               rg_combatant_view_t *target, rg_fx_t defense_divisor,
                                               rg_turn_result_t *result, int *actions_taken) {
     const rg_skill_def_t *skill = actor->skill;
-    if (skill == NULL || rg_fx_from_double(skill->mp_cost) > actor->stats->mp) {
+    if (skill == NULL) {
         return RG_ACTION_CONTINUED;
     }
 
+    rg_fx_t mp_cost = rg_fx_from_double(skill->mp_cost);
+    rg_fx_t avail_mp =
+        actor->is_player ? (actor->stats->mp + battle->player_extra_mp) : actor->stats->mp;
+    if (avail_mp <= 0 || mp_cost > avail_mp) {
+        int *fatigue_turns =
+            actor->is_player ? &battle->player_fatigue_turns : &battle->enemy_fatigue_turns;
+        (*fatigue_turns)++;
+        rg_fx_t fatigue_dmg = rg_fx_mul_int_div(actor->stats->total_hp, *fatigue_turns, 10);
+        if (fatigue_dmg < RG_FX_ONE) {
+            fatigue_dmg = RG_FX_ONE;
+        }
+        actor->stats->hp -= fatigue_dmg;
+        rg_turn_add_event(result, actor->side, "fatigue", fatigue_dmg, 0, fatigue_dmg, false);
+        if (rg_stats_is_defeated(actor->stats)) {
+            return RG_ACTION_ACTOR_DIED;
+        }
+        return RG_ACTION_CONTINUED;
+    }
+
+    rg_stats_t eff_actor = rg_battle_effective_stats(battle, actor, false);
     rg_status_event_t bleed_event;
-    if (rg_status_trigger_on_attack(actor->status, actor->stats, defense_divisor, &bleed_event)) {
-        rg_turn_add_event(result, actor->side, "bleed", bleed_event.amount, 0, bleed_event.amount);
+    if (rg_status_trigger_on_attack(actor->status, &eff_actor, defense_divisor, &bleed_event)) {
+        actor->stats->hp = eff_actor.hp;
+        rg_turn_add_event(result, actor->side, "bleed", bleed_event.amount, 0, bleed_event.amount,
+                          false);
         if (rg_stats_is_defeated(actor->stats)) {
             return RG_ACTION_ACTOR_DIED;
         }
@@ -113,12 +213,43 @@ static rg_action_status_t rg_combatant_action(rg_battle_t *battle, rg_combatant_
         rg_turn_add_skill_cast(result, skill->class_id);
     }
 
+    rg_stats_t eff_target = rg_battle_effective_stats(battle, target, actor->is_player);
     rg_fx_t affinity_mult = has_affinity ? RG_DAMAGE_AFFINITY_MULT : RG_DAMAGE_NO_AFFINITY;
-    rg_fx_t damage = rg_damage_calculate(skill, actor->stats, target->stats, defense_divisor,
+    rg_fx_t damage = rg_damage_calculate(skill, &eff_actor, &eff_target, defense_divisor,
                                          actor->status, target->status, affinity_mult);
+
+    /* Deterministic critical hit roll (capped at 75%). */
+    rg_fx_t crit_pct = rg_fx_clamp(eff_actor.critical_chance, 0, rg_fx_from_int(75));
+    int crit_bps = rg_fx_round(rg_fx_mul_int_div(crit_pct, 100, 1));
+    if (crit_bps < 0) {
+        crit_bps = 0;
+    } else if (crit_bps > 7500) {
+        crit_bps = 7500;
+    }
+    int roll = rg_rng_range(&battle->rng, 0, 9999);
+    bool is_crit = (crit_bps > 0 && roll < crit_bps);
+    if (is_crit) {
+        if (actor->is_player && battle->player_traits.crit_damage_bonus) {
+            damage = rg_fx_mul_int_div(damage, 7, 4);
+        } else {
+            damage = rg_fx_mul_int_div(damage, 3, 2);
+        }
+    }
+
+    if (!actor->is_player && battle->player_traits.flat_damage_reduction > 0 && damage > 0) {
+        damage -= battle->player_traits.flat_damage_reduction;
+        if (damage < RG_FX_ONE) {
+            damage = RG_FX_ONE;
+        }
+    }
+
     rg_status_absorb_t absorb = rg_status_absorb_damage(target->status, damage);
     target->stats->hp -= absorb.remaining_damage;
-    actor->stats->mp -= rg_fx_from_double(skill->mp_cost);
+    if (actor->is_player) {
+        rg_battle_spend_player_mp(battle, mp_cost);
+    } else {
+        actor->stats->mp -= mp_cost;
+    }
     (*actions_taken)++;
 
     if (actor->is_player) {
@@ -128,8 +259,14 @@ static rg_action_status_t rg_combatant_action(rg_battle_t *battle, rg_combatant_
     }
 
     rg_turn_add_event(result, target->side, rg_skill_is_physical(skill) ? "physical" : "magic",
-                      damage, absorb.absorbed, absorb.remaining_damage);
-    rg_battle_apply_skill_effects(skill, actor->status, target->status, has_affinity);
+                      damage, absorb.absorbed, absorb.remaining_damage, is_crit);
+    rg_battle_apply_skill_effects(battle, skill, actor->status, target->status, has_affinity,
+                                  actor->is_player);
+
+    if (actor->is_player && battle->player_traits.cast_heal_hp > 0) {
+        actor->stats->hp = rg_fx_clamp(actor->stats->hp + battle->player_traits.cast_heal_hp, 0,
+                                       actor->stats->total_hp);
+    }
     return RG_ACTION_CONTINUED;
 }
 
@@ -146,6 +283,19 @@ void rg_battle_init(rg_battle_t *battle, rg_player_t *player, rg_enemy_t *enemy,
     battle->outcome = RG_BATTLE_IN_PROGRESS;
     battle->player_status = rg_status_make();
     battle->enemy_status = rg_status_make();
+    rg_rng_seed(&battle->rng, 1);
+    battle->player_traits = rg_traits_compute_bonuses(player);
+    battle->player_extra_mp = battle->player_traits.add_max_mp;
+    if (battle->player_traits.start_shield > 0) {
+        battle->player_status.shield_value += battle->player_traits.start_shield;
+    }
+}
+
+void rg_battle_seed(rg_battle_t *battle, uint64_t seed) {
+    if (battle == NULL) {
+        return;
+    }
+    rg_rng_seed(&battle->rng, seed);
 }
 
 bool rg_battle_is_over(const rg_battle_t *battle) {
@@ -211,7 +361,8 @@ void rg_battle_execute_turn(rg_battle_t *battle, rg_turn_result_t *result) {
         battle->enemy_active_slot_index = (battle->enemy_skill_index + 1) % enemy_size;
     }
 
-    bool player_first = battle->player->stats.speed >= battle->enemy->stats.speed;
+    rg_fx_t player_speed = battle->player->stats.speed + battle->player_traits.add_speed;
+    bool player_first = player_speed >= battle->enemy->stats.speed;
 
     rg_combatant_view_t c1 = {
         player_first ? "player" : "enemy",
@@ -229,7 +380,7 @@ void rg_battle_execute_turn(rg_battle_t *battle, rg_turn_result_t *result) {
     };
 
     /* --- Combatant 1 turn start --- */
-    rg_combatant_tick_start(&c1, defense_divisor, result);
+    rg_combatant_tick_start(battle, &c1, defense_divisor, result);
     if (rg_stats_is_defeated(c1.stats)) {
         battle->outcome = player_first ? RG_BATTLE_ENEMY_WON : RG_BATTLE_PLAYER_WON;
         result->outcome = battle->outcome;
@@ -252,7 +403,7 @@ void rg_battle_execute_turn(rg_battle_t *battle, rg_turn_result_t *result) {
     }
 
     /* --- Combatant 2 turn start --- */
-    rg_combatant_tick_start(&c2, defense_divisor, result);
+    rg_combatant_tick_start(battle, &c2, defense_divisor, result);
     if (rg_stats_is_defeated(c2.stats)) {
         battle->outcome = player_first ? RG_BATTLE_PLAYER_WON : RG_BATTLE_ENEMY_WON;
         result->outcome = battle->outcome;
@@ -286,6 +437,25 @@ void rg_battle_execute_turn(rg_battle_t *battle, rg_turn_result_t *result) {
             battle->outcome = player_first ? RG_BATTLE_PLAYER_WON : RG_BATTLE_ENEMY_WON;
         } else {
             /* Both died; the original prioritises player defeat. */
+            battle->outcome = RG_BATTLE_ENEMY_WON;
+        }
+    }
+
+    if (battle->outcome == RG_BATTLE_IN_PROGRESS && !rg_stats_is_defeated(&battle->player->stats)) {
+        if (battle->player_traits.turn_end_regen_hp > 0) {
+            battle->player->stats.hp =
+                rg_fx_clamp(battle->player->stats.hp + battle->player_traits.turn_end_regen_hp, 0,
+                            battle->player->stats.total_hp);
+        }
+        if (battle->player_traits.turn_end_regen_mp > 0) {
+            rg_battle_regen_player_mp(battle, battle->player_traits.turn_end_regen_mp);
+        }
+    }
+
+    if (battle->outcome == RG_BATTLE_IN_PROGRESS && battle->turn_number >= RG_BATTLE_MAX_TURNS) {
+        if (battle->player->stats.hp >= battle->enemy->stats.hp) {
+            battle->outcome = RG_BATTLE_PLAYER_WON;
+        } else {
             battle->outcome = RG_BATTLE_ENEMY_WON;
         }
     }

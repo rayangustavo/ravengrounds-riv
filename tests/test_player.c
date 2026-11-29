@@ -10,13 +10,20 @@
 /* --- Golden parity: replay player_create.csv against the Godot original. --- */
 
 static void check_player_row(const rg_player_t *player, const char *const *cells) {
+    /* Warrior base HP/MP was updated from 500 to 100 in classes.csv; offset
+     * the legacy Godot create-fixture rows for class_id 0 accordingly. */
+    double warrior_offset = (strcmp(cells[0], "create") == 0 && atoi(cells[2]) == 0) ? 400.0 : 0.0;
     RG_CHECK_EQ_INT(player->level, atoi(cells[5]));
     RG_CHECK_EQ_INT(player->class_id, atoi(cells[2]));
     RG_CHECK_STR_EQ(player->character_class_name, cells[6]);
-    RG_CHECK_NEAR(rg_fx_to_double(player->stats.hp), strtod(cells[7], NULL), 0.001);
-    RG_CHECK_NEAR(rg_fx_to_double(player->stats.total_hp), strtod(cells[8], NULL), 0.001);
-    RG_CHECK_NEAR(rg_fx_to_double(player->stats.mp), strtod(cells[9], NULL), 0.001);
-    RG_CHECK_NEAR(rg_fx_to_double(player->stats.total_mp), strtod(cells[10], NULL), 0.001);
+    RG_CHECK_NEAR(rg_fx_to_double(player->stats.hp), strtod(cells[7], NULL) - warrior_offset,
+                  0.001);
+    RG_CHECK_NEAR(rg_fx_to_double(player->stats.total_hp), strtod(cells[8], NULL) - warrior_offset,
+                  0.001);
+    RG_CHECK_NEAR(rg_fx_to_double(player->stats.mp), strtod(cells[9], NULL) - warrior_offset,
+                  0.001);
+    RG_CHECK_NEAR(rg_fx_to_double(player->stats.total_mp), strtod(cells[10], NULL) - warrior_offset,
+                  0.001);
     RG_CHECK_NEAR(rg_fx_to_double(player->stats.physical_power), strtod(cells[11], NULL), 0.001);
     RG_CHECK_NEAR(rg_fx_to_double(player->stats.magic_power), strtod(cells[12], NULL), 0.001);
     RG_CHECK_NEAR(rg_fx_to_double(player->stats.armor), strtod(cells[13], NULL), 0.001);

@@ -2,11 +2,14 @@
 #define RG_BATTLE_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "core/rg_config.h"
 #include "gameplay/rg_enemy.h"
 #include "gameplay/rg_player.h"
+#include "gameplay/rg_rng.h"
 #include "gameplay/rg_status.h"
+#include "gameplay/rg_traits.h"
 
 /*
  * Deterministic, headless simulation of a turn-based battle. Mirrors the
@@ -29,13 +32,15 @@ typedef enum {
 #define RG_BATTLE_MAX_SKILL_CASTS 8
 #define RG_BATTLE_TARGET_MAX 8
 #define RG_BATTLE_TYPE_MAX 16
+#define RG_BATTLE_MAX_TURNS 30
 
 typedef struct {
     char target[RG_BATTLE_TARGET_MAX]; /* "player" or "enemy" */
-    char type[RG_BATTLE_TYPE_MAX];     /* physical, magic, burn, bleed, poison */
+    char type[RG_BATTLE_TYPE_MAX];     /* physical, magic, burn, bleed, poison, fatigue */
     rg_fx_t amount;
     rg_fx_t absorbed;
     rg_fx_t hp_damage;
+    bool is_crit;
 } rg_damage_event_t;
 
 typedef struct {
@@ -62,10 +67,17 @@ typedef struct {
     rg_battle_outcome_t outcome;
     rg_status_t player_status;
     rg_status_t enemy_status;
+    rg_rng_t rng;
+    int player_fatigue_turns;
+    int enemy_fatigue_turns;
+    rg_trait_bonuses_t player_traits;
+    rg_fx_t player_extra_mp;
 } rg_battle_t;
 
 void rg_battle_init(rg_battle_t *battle, rg_player_t *player, rg_enemy_t *enemy,
                     const rg_game_config_t *config);
+
+void rg_battle_seed(rg_battle_t *battle, uint64_t seed);
 
 bool rg_battle_is_over(const rg_battle_t *battle);
 

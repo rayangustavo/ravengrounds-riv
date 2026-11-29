@@ -39,6 +39,7 @@ typedef struct {
     const rg_game_config_t *config;
     int skill_points;
     const rg_skill_def_t *offers[RG_SHOP_OFFER_COUNT];
+    bool frozen[RG_SHOP_OFFER_COUNT];
 } rg_skill_shop_t;
 
 /* Wires up the shop. `skill_points` starts at `config->shop_start_sp`. */
@@ -77,8 +78,18 @@ rg_skill_merge_result_t rg_skill_shop_buy_and_upgrade(rg_skill_shop_t *shop, int
  * matching copy. Returns false when the intent is invalid or unaffordable. */
 bool rg_skill_shop_buy(rg_skill_shop_t *shop, int offer_index, int build_index);
 
+/* Returns the SP gained from selling `skill` (2 SP for level >= 2, else
+ * `shop->config->shop_sell_gain`). */
+int rg_skill_shop_sell_value(const rg_skill_shop_t *shop, const rg_skill_def_t *skill);
+
 /* Sells the skill in `build_index`: returns a copy to the pool and grants SP. */
 bool rg_skill_shop_sell(rg_skill_shop_t *shop, int build_index);
+
+/* Toggles freeze on a non-empty, unlocked offer slot. Returns false if invalid. */
+bool rg_skill_shop_toggle_freeze(rg_skill_shop_t *shop, int offer_index);
+
+/* Returns true if `offer_index` is valid and currently frozen. */
+bool rg_skill_shop_is_frozen(const rg_skill_shop_t *shop, int offer_index);
 
 void rg_skill_shop_swap_offers(rg_skill_shop_t *shop, int slot_a, int slot_b);
 void rg_skill_shop_swap_build_slots(rg_skill_shop_t *shop, int slot_a, int slot_b);

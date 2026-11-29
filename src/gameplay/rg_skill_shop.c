@@ -22,6 +22,7 @@ void rg_skill_shop_init(rg_skill_shop_t *shop, rg_player_t *player, rg_skill_poo
     shop->skill_points = config != NULL ? config->shop_start_sp : 0;
     for (int i = 0; i < RG_SHOP_OFFER_COUNT; i++) {
         shop->offers[i] = NULL;
+        shop->frozen[i] = false;
     }
 }
 
@@ -98,6 +99,7 @@ rg_skill_merge_result_t rg_skill_shop_buy_and_upgrade(rg_skill_shop_t *shop, int
 
     shop->skill_points -= shop->config->shop_buy_cost;
     shop->offers[offer_index] = NULL;
+    shop->frozen[offer_index] = false;
 
     int slot_1 = matches[0];
     int slot_2 = matches[1];
@@ -154,8 +156,19 @@ bool rg_skill_shop_buy(rg_skill_shop_t *shop, int offer_index, int build_index) 
 
     rg_player_set_skill(shop->player, build_index, offer_skill);
     shop->offers[offer_index] = NULL;
+    shop->frozen[offer_index] = false;
     shop->skill_points -= shop->config->shop_buy_cost;
     return true;
+}
+
+int rg_skill_shop_sell_value(const rg_skill_shop_t *shop, const rg_skill_def_t *skill) {
+    if (shop == NULL || shop->config == NULL || skill == NULL) {
+        return 0;
+    }
+    if (skill->level >= 2) {
+        return 2;
+    }
+    return shop->config->shop_sell_gain;
 }
 
 bool rg_skill_shop_sell(rg_skill_shop_t *shop, int build_index) {
@@ -169,8 +182,27 @@ bool rg_skill_shop_sell(rg_skill_shop_t *shop, int build_index) {
 
     rg_skill_pool_return_skill(shop->pool, skill->id);
     rg_player_set_skill(shop->player, build_index, NULL);
-    shop->skill_points += shop->config->shop_sell_gain;
+    shop->skill_points += rg_skill_shop_sell_value(shop, skill);
     return true;
+}
+
+bool rg_skill_shop_toggle_freeze(rg_skill_shop_t *shop, int offer_index) {
+    if (shop == NULL || offer_index < 0 || offer_index >= RG_SHOP_OFFER_COUNT) {
+        return false;
+    }
+    if (!rg_skill_shop_is_offer_slot_unlocked(shop, offer_index) ||
+        shop->offers[offer_index] == NULL) {
+        return false;
+    }
+    shop->frozen[offer_index] = !shop->frozen[offer_index];
+    return true;
+}
+
+bool rg_skill_shop_is_frozen(const rg_skill_shop_t *shop, int offer_index) {
+    if (shop == NULL || offer_index < 0 || offer_index >= RG_SHOP_OFFER_COUNT) {
+        return false;
+    }
+    return shop->frozen[offer_index];
 }
 
 void rg_skill_shop_swap_offers(rg_skill_shop_t *shop, int slot_a, int slot_b) {
@@ -185,6 +217,9 @@ void rg_skill_shop_swap_offers(rg_skill_shop_t *shop, int slot_a, int slot_b) {
     const rg_skill_def_t *temp = shop->offers[slot_a];
     shop->offers[slot_a] = shop->offers[slot_b];
     shop->offers[slot_b] = temp;
+    bool temp_frozen = shop->frozen[slot_a];
+    shop->frozen[slot_a] = shop->frozen[slot_b];
+    shop->frozen[slot_b] = temp_frozen;
 }
 
 void rg_skill_shop_swap_build_slots(rg_skill_shop_t *shop, int slot_a, int slot_b) {
@@ -260,25 +295,30 @@ void rg_skill_shop_populate_offers(rg_skill_shop_t *shop, rg_rng_t *rng) {
     if (shop == NULL) {
         return;
     }
-    /* Return unbought offers to the pool, then draw fresh ones. */
+    int active_count = rg_skill_shop_active_offer_count(shop);
+
+    /* Return unfrozen offers to the pool; preserve frozen offers in place. */
     for (int i = 0; i < RG_SHOP_OFFER_COUNT; i++) {
+        if (shop->frozen[i] && shop->offers[i] != NULL && i < active_count) {
+            continue;
+        }
         if (shop->offers[i] != NULL) {
             rg_skill_pool_return_skill(shop->pool, shop->offers[i]->id);
             shop->offers[i] = NULL;
         }
+        shop->frozen[i] = false;
     }
 
-    int active_count = rg_skill_shop_active_offer_count(shop);
     int max_tier = rg_skill_shop_max_unlocked_tier(shop);
     int starter_id = shop->player != NULL ? shop->player->initial_skill_id : -1;
 
     for (int i = 0; i < active_count; i++) {
-        int skill_id = rg_skill_pool_draw_random_with_tier(shop->pool, rng, shop->database,
-                                                           max_tier, starter_id);
-        shop->offers[i] = skill_id != -1 ? rg_database_get_skill(shop->database, skill_id) : NULL;
-    }
-    for (int i = active_count; i < RG_SHOP_OFFER_COUNT; i++) {
-        shop->offers[i] = NULL;
+        if (shop->offers[i] == NULL) {
+            int skill_id = rg_skill_pool_draw_random_with_tier(shop->pool, rng, shop->database,
+                                                               max_tier, starter_id);
+            shop->offers[i] =
+                skill_id != -1 ? rg_database_get_skill(shop->database, skill_id) : NULL;
+        }
     }
 }
 

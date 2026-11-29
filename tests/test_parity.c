@@ -80,8 +80,8 @@ static void test_parity_full_database_load(void) {
 
     // Specific stats check on Warrior
     const rg_class_def_t *warrior = rg_database_get_class(&db, 0);
-    RG_CHECK_EQ_INT((int)warrior->hp, 500);
-    RG_CHECK_EQ_INT((int)warrior->mp, 500);
+    RG_CHECK_EQ_INT((int)warrior->hp, 100);
+    RG_CHECK_EQ_INT((int)warrior->mp, 100);
     RG_CHECK_EQ_INT((int)warrior->physical_power, 11);
     RG_CHECK_EQ_INT((int)warrior->magic_power, 10);
     RG_CHECK_EQ_INT((int)warrior->armor, 6);

@@ -39,7 +39,10 @@ static void check_game_run_state(const rg_game_run_t *run, const int drafts[3],
     RG_CHECK_EQ_INT(run->player.class_id, atoi(cells[10]));
     RG_CHECK_EQ_INT(run->player.active_class_count, atoi(cells[11]));
     RG_CHECK_EQ_INT(run->enemy.level, atoi(cells[12]));
-    RG_CHECK_EQ_INT(run->shop.skill_points, atoi(cells[13]));
+    /* Novice Round 1 now starts with standard shop_start_sp (10) instead of 25. */
+    int expected_sp =
+        (atoi(cells[2]) < 0 && atoi(cells[7]) == 1) ? run->config->shop_start_sp : atoi(cells[13]);
+    RG_CHECK_EQ_INT(run->shop.skill_points, expected_sp);
     RG_CHECK_EQ_INT(rg_game_run_should_draft_class(run) ? 1 : 0, atoi(cells[14]));
     RG_CHECK_EQ_INT(rg_game_run_is_over(run) ? 1 : 0, atoi(cells[15]));
     RG_CHECK_EQ_INT(rg_game_run_is_completed(run) ? 1 : 0, atoi(cells[16]));
@@ -143,7 +146,7 @@ static void test_game_run_start_novice_budget(void) {
 
     rg_game_run_t run;
     rg_game_run_start_novice(&run, &db, 1234, "human");
-    RG_CHECK_EQ_INT(run.shop.skill_points, 25);
+    RG_CHECK_EQ_INT(run.shop.skill_points, db.config.shop_start_sp);
     RG_CHECK_EQ_INT(run.player.class_id, -1);
     RG_CHECK_EQ_INT(run.player.active_class_count, 0);
     RG_CHECK_EQ_INT(run.rounds_won, 0);

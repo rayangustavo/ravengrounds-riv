@@ -138,7 +138,73 @@ static void test_skill_shop_matches_godot(void) {
     rg_fixture_free(&fixture);
 }
 
+static void test_skill_shop_freeze_and_sell_scaling(void) {
+    rg_database_t db;
+    RG_CHECK(rg_test_load_database(&db));
+
+    rg_rng_t rng;
+    rg_rng_seed(&rng, 99);
+    rg_player_t player;
+    rg_player_create(&player, rg_database_get_class(&db, 0), &db, &rng);
+    rg_skill_pool_t pool;
+    rg_skill_pool_create_default(&pool, &db);
+
+    rg_skill_shop_t shop;
+    rg_skill_shop_init(&shop, &player, &pool, &db, &db.config);
+    rg_skill_shop_populate_offers(&shop, &rng);
+
+    /* Rejects invalid/locked/empty slots. */
+    RG_CHECK(!rg_skill_shop_toggle_freeze(&shop, -1));
+    RG_CHECK(!rg_skill_shop_toggle_freeze(&shop, RG_SHOP_OFFER_COUNT));
+    RG_CHECK(!rg_skill_shop_toggle_freeze(&shop, 4));
+    RG_CHECK(!rg_skill_shop_is_frozen(&shop, 0));
+
+    /* Freeze slot 0 and refresh: slot 0 persists, unfrozen slots redraw. */
+    const rg_skill_def_t *frozen_skill = shop.offers[0];
+    RG_CHECK(frozen_skill != NULL);
+    RG_CHECK(rg_skill_shop_toggle_freeze(&shop, 0));
+    RG_CHECK(rg_skill_shop_is_frozen(&shop, 0));
+
+    RG_CHECK(rg_skill_shop_refresh(&shop, &rng));
+    RG_CHECK(shop.offers[0] == frozen_skill);
+    RG_CHECK(rg_skill_shop_is_frozen(&shop, 0));
+
+    /* Swapping offers moves the freeze state with the offer. */
+    rg_skill_shop_swap_offers(&shop, 0, 1);
+    RG_CHECK(!rg_skill_shop_is_frozen(&shop, 0));
+    RG_CHECK(rg_skill_shop_is_frozen(&shop, 1));
+    RG_CHECK(shop.offers[1] == frozen_skill);
+
+    /* Round transition (populate_offers) also preserves frozen offers. */
+    rg_skill_shop_populate_offers(&shop, &rng);
+    RG_CHECK(shop.offers[1] == frozen_skill);
+    RG_CHECK(rg_skill_shop_is_frozen(&shop, 1));
+
+    /* Buying a frozen offer automatically unfreezes the slot. */
+    RG_CHECK(rg_skill_shop_buy(&shop, 1, 1));
+    RG_CHECK(!rg_skill_shop_is_frozen(&shop, 1));
+    RG_CHECK(shop.offers[1] == NULL);
+
+    /* Sell scaling: level 1 -> 1 SP, level >= 2 -> 2 SP. */
+    const rg_skill_def_t *lvl1 = rg_player_get_skill(&player, 1);
+    RG_CHECK(lvl1 != NULL);
+    RG_CHECK_EQ_INT(rg_skill_shop_sell_value(&shop, lvl1), 1);
+
+    int sp_before = shop.skill_points;
+    RG_CHECK(rg_skill_shop_sell(&shop, 1));
+    RG_CHECK_EQ_INT(shop.skill_points, sp_before + 1);
+
+    rg_skill_def_t lvl2 = *lvl1;
+    lvl2.level = 2;
+    RG_CHECK_EQ_INT(rg_skill_shop_sell_value(&shop, &lvl2), 2);
+    rg_player_set_skill(&player, 1, &lvl2);
+    sp_before = shop.skill_points;
+    RG_CHECK(rg_skill_shop_sell(&shop, 1));
+    RG_CHECK_EQ_INT(shop.skill_points, sp_before + 2);
+}
+
 int main(void) {
     RG_RUN(test_skill_shop_matches_godot);
+    RG_RUN(test_skill_shop_freeze_and_sell_scaling);
     return rg_test_report();
 }

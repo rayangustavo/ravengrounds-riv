@@ -30,10 +30,6 @@ void rg_game_run_start(rg_game_run_t *run, const rg_database_t *database, int cl
 
     rg_skill_pool_create_default(&run->pool, database);
     rg_skill_shop_init(&run->shop, &run->player, &run->pool, database, run->config);
-    /* Novice runs start with a larger shop budget to buy starting skills. */
-    if (class_id < 0) {
-        run->shop.skill_points = 25;
-    }
     rg_skill_shop_populate_offers(&run->shop, &run->rng);
 
     rg_enemy_create(&run->enemy, &run->rng, 1, run->config, database);
@@ -75,6 +71,7 @@ void rg_game_run_prepare_battle(rg_game_run_t *run, rg_battle_t *battle) {
     rg_stats_restore_hp_and_mp(&run->player.stats);
     rg_stats_restore_hp_and_mp(&run->enemy.stats);
     rg_battle_init(battle, &run->player, &run->enemy, run->config);
+    rg_battle_seed(battle, (uint64_t)rg_rng_rand_u32(&run->rng));
 }
 
 void rg_game_run_on_battle_won(rg_game_run_t *run) {
