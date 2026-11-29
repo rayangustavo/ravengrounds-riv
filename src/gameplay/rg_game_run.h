@@ -47,8 +47,8 @@ typedef struct {
 } rg_game_run_t;
 
 /* Starts a run: creates the player (a class when `class_id` is valid, otherwise
- * a Novice with 25 starting SP), the pool, the shop with populated offers, and
- * a level-1 enemy. The PRNG is seeded with `seed`. */
+ * a Novice with standard starting SP (`shop_start_sp`)), the pool, the shop with
+ * populated offers, and a level-1 enemy. The PRNG is seeded with `seed`. */
 void rg_game_run_start(rg_game_run_t *run, const rg_database_t *database, int class_id,
                        uint64_t seed, const char *race_id);
 

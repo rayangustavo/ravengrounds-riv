@@ -1,5 +1,7 @@
 #include "gameplay/rg_game_run.h"
 
+#include <string.h>
+
 #include "gameplay/rg_armor_gen.h"
 
 /* Fisher-Yates downward, mirroring the original `_shuffle_array`. */
@@ -30,9 +32,8 @@ void rg_game_run_start(rg_game_run_t *run, const rg_database_t *database, int cl
 
     rg_skill_pool_create_default(&run->pool, database);
     rg_skill_shop_init(&run->shop, &run->player, &run->pool, database, run->config);
-    /* Novice runs start with a larger shop budget to buy starting skills. */
-    if (class_id < 0) {
-        run->shop.skill_points = 25;
+    if (strcmp(run->player.race_id, "human") == 0) {
+        run->shop.skill_points += 2;
     }
     rg_skill_shop_populate_offers(&run->shop, &run->rng);
 
@@ -75,6 +76,16 @@ void rg_game_run_prepare_battle(rg_game_run_t *run, rg_battle_t *battle) {
     rg_stats_restore_hp_and_mp(&run->player.stats);
     rg_stats_restore_hp_and_mp(&run->enemy.stats);
     rg_battle_init(battle, &run->player, &run->enemy, run->config);
+    rg_battle_seed(battle, (uint64_t)rg_rng_rand_u32(&run->rng));
+}
+
+static void rg_game_run_spawn_next_enemy(rg_game_run_t *run) {
+    if (run->rounds_won == run->target_wins - 1) {
+        rg_enemy_create_boss(&run->enemy, &run->rng, run->current_round, run->config,
+                             run->database);
+    } else {
+        rg_enemy_create(&run->enemy, &run->rng, run->current_round, run->config, run->database);
+    }
 }
 
 void rg_game_run_on_battle_won(rg_game_run_t *run) {
@@ -84,8 +95,11 @@ void rg_game_run_on_battle_won(rg_game_run_t *run) {
     run->rounds_won += 1;
     run->current_round += 1;
     rg_player_level_up(&run->player, run->config);
-    rg_enemy_create(&run->enemy, &run->rng, run->current_round, run->config, run->database);
+    rg_game_run_spawn_next_enemy(run);
     run->shop.skill_points = run->config->shop_start_sp;
+    if (strcmp(run->player.race_id, "human") == 0) {
+        run->shop.skill_points += 1;
+    }
     rg_skill_shop_populate_offers(&run->shop, &run->rng);
 }
 
@@ -95,7 +109,7 @@ void rg_game_run_on_battle_lost(rg_game_run_t *run) {
     }
     run->lives = run->lives > 0 ? run->lives - 1 : 0;
     run->current_round += 1;
-    rg_enemy_create(&run->enemy, &run->rng, run->current_round, run->config, run->database);
+    rg_game_run_spawn_next_enemy(run);
     run->shop.skill_points = run->config->shop_start_sp;
     rg_skill_shop_populate_offers(&run->shop, &run->rng);
 }

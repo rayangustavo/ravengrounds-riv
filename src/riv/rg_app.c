@@ -138,6 +138,9 @@ static void rg_ui_app_apply_shop_command(rg_ui_app_t *app, const rg_ui_shop_comm
     case RG_UI_SHOP_COMMAND_REFRESH:
         (void)rg_skill_shop_refresh(shop, &app->run.rng);
         break;
+    case RG_UI_SHOP_COMMAND_TOGGLE_FREEZE:
+        (void)rg_skill_shop_toggle_freeze(shop, command->src_row);
+        break;
     case RG_UI_SHOP_COMMAND_CONFIRM_ARMOR:
         (void)rg_game_run_confirm_armor_reward(&app->run, command->src_row);
         rg_ui_shop_close_armor_modal(&app->shop_view);
@@ -241,6 +244,8 @@ static const rg_key_binding_t RG_KEY_BINDINGS[] = {
     {RIV_KEYCODE_X, RG_UI_ACTION_REFRESH},
     {RIV_KEYCODE_C, RG_UI_ACTION_SELL},
     {RIV_KEYCODE_DELETE, RG_UI_ACTION_SELL},
+    {RIV_KEYCODE_F, RG_UI_ACTION_FREEZE},
+    {RIV_GAMEPAD_A4, RG_UI_ACTION_FREEZE},
 };
 
 #define RG_KEY_BINDING_COUNT ((int)(sizeof(RG_KEY_BINDINGS) / sizeof(RG_KEY_BINDINGS[0])))
@@ -411,6 +416,9 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
         case RG_UI_SHOP_COMMAND_REFRESH:
             rg_audio_play(RG_SFX_REFRESH);
             break;
+        case RG_UI_SHOP_COMMAND_TOGGLE_FREEZE:
+            rg_audio_play(RG_SFX_INSPECT_TOGGLE);
+            break;
         case RG_UI_SHOP_COMMAND_CONFIRM_ARMOR:
             rg_audio_play(RG_SFX_ARMOR_EQUIP);
             break;
@@ -451,8 +459,9 @@ void rg_ui_app_update(rg_ui_app_t *app, rg_ui_action_t action, uint64_t frame) {
                 for (ev = 0; ev < result.damage_event_count; ev++) {
                     if (result.damage_events[ev].hp_damage > 0) {
                         had_hit = 1;
-                        if (result.damage_events[ev].hp_damage > RG_FX_ONE * 2)
-                            had_crit = 1;
+                    }
+                    if (result.damage_events[ev].is_crit) {
+                        had_crit = 1;
                     }
                     if (result.damage_events[ev].absorbed > 0)
                         had_block = 1;

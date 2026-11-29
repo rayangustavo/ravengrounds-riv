@@ -51,6 +51,32 @@ void rg_player_create_novice(rg_player_t *player, const rg_database_t *database,
     player->stats.critical_chance = rg_fx_from_int(2);
     player->stats.speed = rg_fx_from_int(2);
 
+    /* Apply racial starting stat modifiers. */
+    if (strcmp(player->race_id, "halfling") == 0) {
+        player->stats.total_hp -= rg_fx_from_int(10);
+        player->stats.speed += rg_fx_from_int(2);
+        player->stats.critical_chance += rg_fx_from_int(5);
+    } else if (strcmp(player->race_id, "dwarf") == 0) {
+        player->stats.total_hp += rg_fx_from_int(20);
+        player->stats.armor += rg_fx_from_int(3);
+        player->stats.speed -= rg_fx_from_int(1);
+    } else if (strcmp(player->race_id, "human") == 0) {
+        player->stats.physical_power += rg_fx_from_int(1);
+        player->stats.magic_power += rg_fx_from_int(1);
+        player->stats.armor += rg_fx_from_int(1);
+        player->stats.magic_resistance += rg_fx_from_int(1);
+    } else if (strcmp(player->race_id, "elf") == 0) {
+        player->stats.total_mp += rg_fx_from_int(20);
+        player->stats.magic_power += rg_fx_from_int(2);
+        player->stats.speed += rg_fx_from_int(1);
+    } else if (strcmp(player->race_id, "orc") == 0) {
+        player->stats.total_hp += rg_fx_from_int(10);
+        player->stats.total_mp -= rg_fx_from_int(10);
+        player->stats.physical_power += rg_fx_from_int(3);
+    }
+    player->stats.hp = player->stats.total_hp;
+    player->stats.mp = player->stats.total_mp;
+
     rg_armor_t initial_weapon;
     rg_armor_gen_roll(rng, 1, RG_ARMOR_SLOT_WEAPON1, &initial_weapon);
     rg_player_equip(player, &initial_weapon);

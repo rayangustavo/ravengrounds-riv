@@ -380,6 +380,40 @@ static void equip_line_formats_slot_and_item(void) {
     RG_CHECK_EQ_INT(rg_ui_shop_format_equip(buf, 0, RG_ARMOR_SLOT_HELMET, &item), 0);
 }
 
+static void freeze_action_targets_non_empty_offer_slot(void) {
+    rg_shop_fixture_t f;
+    rg_ui_shop_t state;
+    rg_ui_shop_command_t command;
+    int offer;
+
+    fixture_init(&f, true);
+    rg_ui_shop_init(&state);
+    offer = first_offer_row(&f.shop);
+    RG_CHECK(offer >= 0);
+    if (offer < 0) {
+        return;
+    }
+
+    /* Non-empty offer slot emits TOGGLE_FREEZE. */
+    state.column = RG_UI_SHOP_COLUMN_OFFERS;
+    state.row = offer;
+    command = rg_ui_shop_handle(&state, RG_UI_ACTION_FREEZE, &f.shop, &f.player);
+    RG_CHECK_EQ_INT(command.kind, RG_UI_SHOP_COMMAND_TOGGLE_FREEZE);
+    RG_CHECK_EQ_INT(command.src_row, offer);
+
+    /* Build column ignores FREEZE. */
+    state.column = RG_UI_SHOP_COLUMN_BUILD;
+    state.row = 0;
+    command = rg_ui_shop_handle(&state, RG_UI_ACTION_FREEZE, &f.shop, &f.player);
+    RG_CHECK_EQ_INT(command.kind, RG_UI_SHOP_COMMAND_NONE);
+
+    /* Locked offer slot ignores FREEZE. */
+    state.column = RG_UI_SHOP_COLUMN_OFFERS;
+    state.row = RG_UI_SHOP_ROWS - 1;
+    command = rg_ui_shop_handle(&state, RG_UI_ACTION_FREEZE, &f.shop, &f.player);
+    RG_CHECK_EQ_INT(command.kind, RG_UI_SHOP_COMMAND_NONE);
+}
+
 int main(void) {
     RG_RUN(init_defaults);
     RG_RUN(cursor_clamps_and_toggles);
@@ -395,5 +429,6 @@ int main(void) {
     RG_RUN(armor_modal_selects_an_index);
     RG_RUN(slot_skill_lookup_is_bounds_checked);
     RG_RUN(equip_line_formats_slot_and_item);
+    RG_RUN(freeze_action_targets_non_empty_offer_slot);
     return rg_test_report();
 }

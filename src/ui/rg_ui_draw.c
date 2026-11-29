@@ -1172,26 +1172,90 @@ static bool rg_ui_shop_slot_flashed(const rg_ui_shop_t *state, int column, int r
     return row == state->action_row || row == state->action_dst_row;
 }
 
+static const char *rg_ui_armor_rarity_label(int level) {
+    if (level <= 1) {
+        return "COMMON";
+    }
+    if (level == 2) {
+        return "UNCOMMON";
+    }
+    if (level == 3) {
+        return "RARE";
+    }
+    if (level == 4) {
+        return "EPIC";
+    }
+    return "LEGEND";
+}
+
+static uint32_t rg_ui_armor_rarity_color(int level, bool border) {
+    if (level <= 1) {
+        return border ? RG_UI_PAL_BORDER : RG_UI_PAL_TEXT_DIM;
+    }
+    if (level == 2) {
+        return border ? 26 : RG_UI_PAL_STAT_HP;
+    }
+    if (level == 3) {
+        return border ? 29 : RG_UI_PAL_MP;
+    }
+    if (level == 4) {
+        return RG_UI_PAL_STAT_MAG;
+    }
+    return border ? RG_UI_PAL_HIGHLIGHT : RG_UI_PAL_GOLD;
+}
+
+static uint32_t rg_ui_armor_sprite_id(const rg_armor_t *armor) {
+    int slot;
+    int art;
+
+    if (armor == NULL) {
+        return 0;
+    }
+    slot = (int)armor->slot;
+    if (slot < 0 || slot >= RG_ARMOR_SLOT_COUNT) {
+        slot = 0;
+    }
+    art = armor->art_index;
+    if (art < 0) {
+        art = 0;
+    }
+    /* equipment16.png is 128x16 (8 tiles: 0..3 armor slots, 4..7 weapons). */
+    if (slot >= RG_ARMOR_SLOT_WEAPON1) {
+        return (uint32_t)(4 + ((slot - 4 + art) % 4));
+    }
+    return (uint32_t)slot;
+}
+
 static void rg_ui_draw_armor_card(const rg_ui_shop_t *state, const rg_armor_t *armor, int index,
                                   int x, int y, int w, int h, uint64_t frame) {
     bool selected = (state->armor_index == index);
+    uint32_t rarity_border = rg_ui_armor_rarity_color(armor->level, true);
+    uint32_t rarity_text = rg_ui_armor_rarity_color(armor->level, false);
+    uint64_t sheet = rg_ui_equip_sheet();
     char name[RG_ARMOR_NAME_MAX];
+    char tier[24];
+    int text_cols = (w - 24) / rg_ui_font_advance(RG_UI_FONT_BODY);
     int shown = 0;
     int i;
 
     rg_ui_draw_clean_frame(x, y, w, h,
-                           rg_ui_color(selected ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_BORDER));
+                           selected ? rg_ui_color(RG_UI_COLOR_HIGHLIGHT) : rarity_border);
     if (selected && (state->armor_modal ? rg_ui_cursor_on(frame) : true)) {
-        riv_draw_rect_line(x + 1, y + 1, w - 2, h - 2, rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+        riv_draw_rect_line(x + 1, y + 1, w - 2, h - 2, rarity_border);
     }
 
-    rg_ui_copy_trunc(name, (int)sizeof(name), armor->display_name,
-                     (w - 6) / rg_ui_font_advance(RG_UI_FONT_BODY));
-    rg_ui_draw_text_plain(name, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y + 3, 1,
-                          rg_ui_color(RG_UI_COLOR_GOLD));
-    rg_ui_draw_text_plain(rg_armor_slot_name(armor->slot), RG_UI_FONT_BODY, RIV_CENTER, x + w / 2,
-                          y + 10, 1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
-    riv_draw_rect_fill(x + 4, y + 17, w - 8, 1, RG_UI_PAL_BORDER);
+    if (sheet != 0) {
+        riv_draw_rect_line(x + 2, y + 2, 18, 18, rarity_border);
+        riv_draw_sprite(rg_ui_armor_sprite_id(armor), sheet, x + 3, y + 3, 1, 1, 1, 1);
+    }
+
+    rg_ui_copy_trunc(name, (int)sizeof(name), armor->display_name, text_cols);
+    rg_ui_draw_text_plain(name, RG_UI_FONT_BODY, RIV_TOPLEFT, x + 22, y + 3, 1, rarity_text);
+    riv_snprintf(tier, sizeof(tier), "L%d %s", armor->level,
+                 rg_ui_armor_rarity_label(armor->level));
+    rg_ui_copy_trunc(tier, (int)sizeof(tier), tier, text_cols);
+    rg_ui_draw_text_plain(tier, RG_UI_FONT_BODY, RIV_TOPLEFT, x + 22, y + 11, 1, rarity_text);
+    riv_draw_rect_fill(x + 4, y + 20, w - 8, 1, RG_UI_PAL_BORDER);
 
     for (i = 0; i < RG_UI_STAT_COUNT && shown < 7; i++) {
         rg_ui_stat_t stat = (rg_ui_stat_t)i;
@@ -1202,7 +1266,7 @@ static void rg_ui_draw_armor_card(const rg_ui_shop_t *state, const rg_armor_t *a
         if (val == 0) {
             continue;
         }
-        sy = y + 20 + shown * 8;
+        sy = y + 22 + shown * 7;
         rg_ui_stat_text(buf, (int)sizeof(buf), val, stat);
         rg_ui_draw_text_plain(rg_ui_stat_label(stat), RG_UI_FONT_BODY, RIV_TOPLEFT, x + 4, sy, 1,
                               rg_ui_stat_color(stat));
@@ -1328,17 +1392,23 @@ static void rg_ui_draw_shop_armor_modal(const rg_ui_shop_t *state, const rg_game
 
 /* Draw a single 16x16 icon slot with cursor/highlight for the given (column,row). */
 static void rg_ui_draw_skill_icon_slot(const rg_ui_shop_t *state, const rg_skill_def_t *skill,
-                                       int column, int row, int x, int y, uint64_t frame) {
+                                       int column, int row, int x, int y, bool frozen,
+                                       uint64_t frame) {
     bool is_cursor = (state->column == column && state->row == row && !state->armor_modal);
     bool is_held = state->holding && state->hold_column == column && state->hold_row == row;
     bool flashed = rg_ui_shop_slot_flashed(state, column, row, frame);
     uint32_t color = is_cursor ? rg_ui_color(is_held ? RG_UI_COLOR_GOLD : RG_UI_COLOR_HIGHLIGHT)
-                               : rg_ui_color(RG_UI_COLOR_BORDER);
+                               : rg_ui_color(frozen ? RG_UI_COLOR_MP : RG_UI_COLOR_BORDER);
 
     /* Background panel. */
     riv_draw_rect_fill(x - 1, y - 1, RG_UI_SKILL_ICON_SIZE + 2, RG_UI_SKILL_ICON_SIZE + 2,
                        rg_ui_color(RG_UI_COLOR_PANEL));
     riv_draw_rect_line(x - 1, y - 1, RG_UI_SKILL_ICON_SIZE + 2, RG_UI_SKILL_ICON_SIZE + 2, color);
+
+    if (frozen && !is_held) {
+        riv_draw_rect_line(x - 2, y - 2, RG_UI_SKILL_ICON_SIZE + 4, RG_UI_SKILL_ICON_SIZE + 4,
+                           rg_ui_color(RG_UI_COLOR_MP));
+    }
 
     /* A slot the market just touched lights its frame gold for a few frames. */
     if (flashed) {
@@ -1357,6 +1427,12 @@ static void rg_ui_draw_skill_icon_slot(const rg_ui_shop_t *state, const rg_skill
     } else {
         riv_draw_rect_fill(x + RG_UI_SKILL_ICON_SIZE / 2 - 2, y + RG_UI_SKILL_ICON_SIZE / 2 - 2, 4,
                            4, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    }
+
+    if (frozen) {
+        riv_draw_rect_fill(x + RG_UI_SKILL_ICON_SIZE - 5, y, 5, 7, RG_UI_PAL_SHADOW);
+        rg_ui_draw_text_plain("F", RG_UI_FONT_BODY, RIV_TOPLEFT, x + RG_UI_SKILL_ICON_SIZE - 4,
+                              y + 1, 1, rg_ui_color(RG_UI_COLOR_MP));
     }
 }
 
@@ -1450,6 +1526,29 @@ static int rg_ui_draw_segments(int x, int y, int max_x, int line_h, int lines,
 }
 
 /* Line height of the tooltip's body: 6px glyph + 2px breathing room. */
+static const char *rg_ui_effect_cond_tag(rg_effect_condition_t cond) {
+    switch (cond) {
+    case RG_EFF_COND_SLOT0:
+        return "[S1] ";
+    case RG_EFF_COND_SLOT_LAST:
+        return "[SL] ";
+    case RG_EFF_COND_IF_BURN:
+        return "[IF:BRN] ";
+    case RG_EFF_COND_IF_BLEED:
+        return "[IF:BLD] ";
+    case RG_EFF_COND_IF_POISON:
+        return "[IF:PSN] ";
+    case RG_EFF_COND_IF_SHIELD:
+        return "[IF:SHD] ";
+    case RG_EFF_COND_IF_WEAK:
+        return "[IF:WK] ";
+    case RG_EFF_COND_IF_VULN:
+        return "[IF:VLN] ";
+    default:
+        return "";
+    }
+}
+
 #define RG_UI_TOOLTIP_LINE_H 8
 /* Body rows the description band fits under the skill's name + divider. */
 #define RG_UI_TOOLTIP_LINES 4
@@ -1544,16 +1643,21 @@ static void rg_ui_draw_skill_tooltip(const rg_skill_def_t *skill, const rg_stats
     /* Effects — scannable uppercase tags with bone-bright numbers. */
     for (i = 0; i < skill->effect_count && rows < RG_UI_TOOLTIP_LINES; i++, rows++) {
         const rg_skill_effect_t *effect = &skill->effects[i];
+        const char *cond_tag = rg_ui_effect_cond_tag(effect->condition);
+        int seg_count = 0;
 
         rg_ui_text_fx(eff_num, (int)sizeof(eff_num), rg_fx_from_double(effect->amount), 0);
         riv_snprintf(eff_amt, sizeof(eff_amt), "+%s ", eff_num);
         rg_ui_upper_copy(eff_type, (int)sizeof(eff_type), effect->effect_type);
-        segs[0] = (rg_ui_seg_t){effect->target_self ? "SELF " : "TARGET ",
-                                rg_ui_color(RG_UI_COLOR_TEXT_DIM)};
-        segs[1] = (rg_ui_seg_t){eff_amt, rg_ui_color(RG_UI_COLOR_TEXT)};
-        segs[2] = (rg_ui_seg_t){eff_type, rg_ui_effect_color(effect->effect_type)};
+        if (cond_tag[0] != '\0') {
+            segs[seg_count++] = (rg_ui_seg_t){cond_tag, rg_ui_color(RG_UI_COLOR_GOLD)};
+        }
+        segs[seg_count++] = (rg_ui_seg_t){effect->target_self ? "SELF " : "TARGET ",
+                                          rg_ui_color(RG_UI_COLOR_TEXT_DIM)};
+        segs[seg_count++] = (rg_ui_seg_t){eff_amt, rg_ui_color(RG_UI_COLOR_TEXT)};
+        segs[seg_count++] = (rg_ui_seg_t){eff_type, rg_ui_effect_color(effect->effect_type)};
         rg_ui_draw_segments(x, y + rows * RG_UI_TOOLTIP_LINE_H, max_x, RG_UI_TOOLTIP_LINE_H, 1,
-                            segs, 3);
+                            segs, seg_count);
     }
 }
 
@@ -1592,8 +1696,9 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
     for (i = 0; i < RG_UI_SHOP_ROWS; i++) {
         const rg_skill_def_t *skill =
             rg_ui_shop_slot_skill(&run->shop, &run->player, RG_UI_SHOP_COLUMN_OFFERS, i);
+        bool frozen = rg_skill_shop_is_frozen(&run->shop, i);
         rg_ui_draw_skill_icon_slot(state, skill, RG_UI_SHOP_COLUMN_OFFERS, i, icon_x + i * 20,
-                                   icon_y_offers, frame);
+                                   icon_y_offers, frozen, frame);
     }
 
     /* Refresh sweep across the offer row. */
@@ -1613,7 +1718,7 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
         const rg_skill_def_t *skill =
             rg_ui_shop_slot_skill(&run->shop, &run->player, RG_UI_SHOP_COLUMN_BUILD, i);
         rg_ui_draw_skill_icon_slot(state, skill, RG_UI_SHOP_COLUMN_BUILD, i, icon_x + i * 20,
-                                   icon_y_build, frame);
+                                   icon_y_build, false, frame);
     }
 
     /* Live TRAITS panel (x=165, y=22, w=72, h=50). */
@@ -1648,8 +1753,16 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
     rg_ui_draw_clean_frame(desc_x, desc_y, desc_w, desc_h, rg_ui_color(RG_UI_COLOR_BORDER));
     if (cursor_skill != NULL) {
         if (state->column == RG_UI_SHOP_COLUMN_OFFERS && run->shop.config != NULL) {
-            riv_snprintf(buf, sizeof(buf), "%s - %d SP", cursor_skill->display_name,
-                         run->shop.config->shop_buy_cost);
+            if (rg_skill_shop_is_frozen(&run->shop, state->row)) {
+                riv_snprintf(buf, sizeof(buf), "%s - %dSP [F]", cursor_skill->display_name,
+                             run->shop.config->shop_buy_cost);
+            } else {
+                riv_snprintf(buf, sizeof(buf), "%s - %d SP", cursor_skill->display_name,
+                             run->shop.config->shop_buy_cost);
+            }
+        } else if (state->column == RG_UI_SHOP_COLUMN_BUILD && run->shop.config != NULL) {
+            int sell_val = rg_skill_shop_sell_value(&run->shop, cursor_skill);
+            riv_snprintf(buf, sizeof(buf), "%s (+%dSP)", cursor_skill->display_name, sell_val);
         } else {
             riv_snprintf(buf, sizeof(buf), "%s", cursor_skill->display_name);
         }
@@ -1679,11 +1792,12 @@ static void rg_ui_draw_shop_skills(const rg_ui_shop_t *state, const rg_game_run_
             {"ARROWS", "move", RG_UI_COLOR_GOLD},
             {"Z", state->holding ? "drop" : "pick",
              state->holding ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_GOLD},
+            {"F", "freeze", RG_UI_COLOR_MP},
             {"C", "sell", RG_UI_COLOR_GOLD},
             {"X", "roll", RG_UI_COLOR_GOLD},
             {"ENTER", "fight", RG_UI_COLOR_HIGHLIGHT},
         };
-        rg_ui_draw_footer_hints(hints, 5, 8);
+        rg_ui_draw_footer_hints(hints, 6, 8);
     }
 }
 
@@ -1707,8 +1821,9 @@ static void rg_ui_draw_gear_row(const rg_ui_shop_t *state, const rg_player_t *pl
     if (opt->present) {
         uint64_t sheet = rg_ui_equip_sheet();
 
+        riv_draw_rect_line(x + 11, y - 3, 18, 18, rg_ui_armor_rarity_color(opt->item.level, true));
         if (sheet != 0) {
-            riv_draw_sprite((uint32_t)slot, sheet, x + 12, y - 2, 1, 1, 1, 1);
+            riv_draw_sprite(rg_ui_armor_sprite_id(&opt->item), sheet, x + 12, y - 2, 1, 1, 1, 1);
         }
     } else {
         riv_draw_rect_line(x + 13, y - 1, 14, 14, rg_ui_color(RG_UI_COLOR_BORDER));
@@ -1718,14 +1833,18 @@ static void rg_ui_draw_gear_row(const rg_ui_shop_t *state, const rg_player_t *pl
                             opt->present ? &opt->item : NULL);
     rg_ui_copy_trunc(line, (int)sizeof(line), line, (w - 34) / rg_ui_font_advance(RG_UI_FONT_BODY));
     riv_draw_text(line, RG_UI_FONT_BODY, RIV_TOPLEFT, x + 30, y + 3, 1,
-                  rg_ui_color(opt->present ? (is_cursor ? RG_UI_COLOR_HIGHLIGHT : RG_UI_COLOR_TEXT)
-                                           : RG_UI_COLOR_TEXT_DIM));
+                  opt->present ? (is_cursor ? rg_ui_color(RG_UI_COLOR_HIGHLIGHT)
+                                            : rg_ui_armor_rarity_color(opt->item.level, false))
+                               : rg_ui_color(RG_UI_COLOR_TEXT_DIM));
 }
 
 /* The full stat block of the gear cursor's item (or a hint when empty). */
 static void rg_ui_draw_gear_detail(const rg_player_t *player, int slot, int x, int y, int w) {
     const rg_armor_opt_t *opt = &player->equipment[slot];
+    uint32_t rarity_text;
     char name[RG_ARMOR_NAME_MAX];
+    char sub[32];
+    int cols = (w - 8) / rg_ui_font_advance(RG_UI_FONT_BODY);
     int i;
 
     if (!opt->present) {
@@ -1736,12 +1855,13 @@ static void rg_ui_draw_gear_detail(const rg_player_t *player, int slot, int x, i
         return;
     }
 
-    rg_ui_copy_trunc(name, (int)sizeof(name), opt->item.display_name,
-                     (w - 8) / rg_ui_font_advance(RG_UI_FONT_BODY));
-    riv_draw_text(name, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y, 1,
-                  rg_ui_color(RG_UI_COLOR_GOLD));
-    riv_draw_text(rg_armor_slot_name((rg_armor_slot_t)slot), RG_UI_FONT_BODY, RIV_CENTER, x + w / 2,
-                  y + 8, 1, rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    rarity_text = rg_ui_armor_rarity_color(opt->item.level, false);
+    rg_ui_copy_trunc(name, (int)sizeof(name), opt->item.display_name, cols);
+    riv_draw_text(name, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y, 1, rarity_text);
+    riv_snprintf(sub, sizeof(sub), "%s L%d %s", rg_armor_slot_name((rg_armor_slot_t)slot),
+                 opt->item.level, rg_ui_armor_rarity_label(opt->item.level));
+    rg_ui_copy_trunc(sub, (int)sizeof(sub), sub, cols);
+    riv_draw_text(sub, RG_UI_FONT_BODY, RIV_CENTER, x + w / 2, y + 8, 1, rarity_text);
 
     for (i = 0; i < RG_UI_STAT_COUNT; i++) {
         rg_ui_stat_t stat = (rg_ui_stat_t)i;
@@ -1885,8 +2005,8 @@ static void rg_ui_draw_battle_side(int x, int y, bool right, const char *name, i
                                    const rg_stats_t *stats, const rg_ui_battle_gauge_t *gauge,
                                    const rg_skill_def_t *const *build, int unlocked, int next_index,
                                    rg_ui_color_t accent, const rg_status_t *status,
-                                   uint64_t sprite_sheet, int sprite_cell, int slide,
-                                   uint64_t frame) {
+                                   bool low_mp_fatigue, bool is_boss, uint64_t sprite_sheet,
+                                   int sprite_cell, int slide, uint64_t frame) {
     const int col_w = RG_UI_BATTLE_COL_W;
     int sprite_x = right ? x + col_w - 32 : x;
     int name_dx = right ? x + col_w - 34 : x + 34;
@@ -1913,8 +2033,14 @@ static void rg_ui_draw_battle_side(int x, int y, bool right, const char *name, i
         /* Niche floor is the old flat backdrop colour: the theme portraits are
          * drawn for it, and it sits above the darkened art. */
         riv_draw_rect_fill(sprite_x - 1, y - 1, 34, 34, rg_ui_color(RG_UI_COLOR_BG));
-        riv_draw_rect_line(sprite_x - 1, y - 1, 34, 34,
-                           rg_ui_color(gauge->hit ? RG_UI_COLOR_DANGER : RG_UI_COLOR_BORDER));
+        if (is_boss) {
+            riv_draw_rect_line(sprite_x - 2, y - 2, 36, 36, rg_ui_color(RG_UI_COLOR_HP));
+            riv_draw_rect_line(sprite_x - 1, y - 1, 34, 34,
+                               rg_ui_color(gauge->hit ? RG_UI_COLOR_DANGER : RG_UI_COLOR_GOLD));
+        } else {
+            riv_draw_rect_line(sprite_x - 1, y - 1, 34, 34,
+                               rg_ui_color(gauge->hit ? RG_UI_COLOR_DANGER : RG_UI_COLOR_BORDER));
+        }
         riv_draw_sprite((uint32_t)sprite_cell, sprite_sheet, sprite_x + shake, y, 1, 1, 1, 1);
         if (gauge->hit) {
             rg_ui_draw_dither(RG_UI_DITHER_HIT, sprite_x, y, 32, 32);
@@ -1922,9 +2048,18 @@ static void rg_ui_draw_battle_side(int x, int y, bool right, const char *name, i
     }
 
     /* Name + level, on the inner side of the portrait. */
-    riv_draw_text(name, RG_UI_FONT_HEAD, name_align, name_dx, y, 1, rg_ui_color(accent));
-    riv_draw_text(riv_tprintf("LV %d", level), RG_UI_FONT_BODY, name_align, name_dx, y + 9, 1,
-                  rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    if (is_boss) {
+        riv_draw_text("BOSS", RG_UI_FONT_HEAD, name_align, name_dx, y, 1,
+                      rg_ui_color(RG_UI_COLOR_GOLD));
+        riv_draw_text(name, RG_UI_FONT_BODY, name_align, name_dx, y + 9, 1,
+                      rg_ui_color(RG_UI_COLOR_GOLD));
+        riv_draw_text(riv_tprintf("LV %d", level), RG_UI_FONT_BODY, name_align, name_dx, y + 17, 1,
+                      rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    } else {
+        riv_draw_text(name, RG_UI_FONT_HEAD, name_align, name_dx, y, 1, rg_ui_color(accent));
+        riv_draw_text(riv_tprintf("LV %d", level), RG_UI_FONT_BODY, name_align, name_dx, y + 9, 1,
+                      rg_ui_color(RG_UI_COLOR_TEXT_DIM));
+    }
 
     /* HP/MP gauges below the portrait, ticking towards the real values. The HP
      * gauge blinks red while it is in the last quarter of the bar: a lethal
@@ -1939,6 +2074,10 @@ static void rg_ui_draw_battle_side(int x, int y, bool right, const char *name, i
                           stats->total_mp > 0 && gauge->mp * 4 < stats->total_mp &&
                               rg_fx_blink(frame, 6) != 0,
                           riv_tprintf("MP %s", buf));
+    if (low_mp_fatigue) {
+        riv_draw_text("FTG", RG_UI_FONT_BODY, RIV_TOPRIGHT, x + col_w - 2, y + 43, 1,
+                      rg_ui_color(RG_UI_COLOR_DANGER));
+    }
 
     /* Active status effects: [8x8 icon][value] chips. */
     rg_ui_draw_status_row(status, x, y + 51);
@@ -2035,8 +2174,16 @@ static void rg_ui_draw_battle_floats(const rg_ui_battle_t *state, uint64_t frame
         y = RG_UI_BATTLE_FLOAT_Y +
             rg_fx_ramp(fl->start, frame, RG_UI_BATTLE_FLOAT_FRAMES, 0, -RG_UI_BATTLE_FLOAT_RISE);
         rg_ui_text_fx(buf, (int)sizeof(buf), fl->amount, 0);
-        riv_draw_text(buf, RG_UI_FONT_BODY, RIV_TOPLEFT, x, y, 1,
-                      rg_ui_color(fl->on_enemy ? RG_UI_COLOR_HP : RG_UI_COLOR_GOLD));
+        if (fl->is_fatigue) {
+            riv_draw_text(riv_tprintf("-%s FTG", buf), RG_UI_FONT_BODY, RIV_TOPLEFT, x, y, 1,
+                          rg_ui_color(RG_UI_COLOR_DANGER));
+        } else if (fl->is_crit) {
+            riv_draw_text(riv_tprintf("%s!", buf), RG_UI_FONT_BODY, RIV_TOPLEFT, x, y, 1,
+                          rg_ui_color(RG_UI_COLOR_HIGHLIGHT));
+        } else {
+            riv_draw_text(buf, RG_UI_FONT_BODY, RIV_TOPLEFT, x, y, 1,
+                          rg_ui_color(fl->on_enemy ? RG_UI_COLOR_HP : RG_UI_COLOR_GOLD));
+        }
     }
 }
 
@@ -2068,15 +2215,25 @@ void rg_ui_draw_battle(const rg_ui_battle_t *state, const rg_game_run_t *run,
     int i;
     bool damaged = false;
 
+    bool p_fatigue = false;
+    bool e_fatigue = false;
+
     rg_ui_draw_backdrop(RG_UI_SCREEN_BATTLE);
 
     if (battle != NULL) {
+        const rg_skill_def_t *p_skill = rg_battle_player_next_skill(battle);
+        const rg_skill_def_t *e_skill = rg_battle_enemy_next_skill(battle);
+
         p_total = rg_battle_player_rotation_size(battle);
         e_total = rg_battle_enemy_rotation_size(battle);
         p_next = rg_battle_player_next_slot_index(battle);
         e_next = rg_battle_enemy_next_slot_index(battle);
         p_status = &battle->player_status;
         e_status = &battle->enemy_status;
+        p_fatigue = (run->player.stats.mp <= 0) ||
+                    (p_skill != NULL && rg_fx_from_double(p_skill->mp_cost) > run->player.stats.mp);
+        e_fatigue = (run->enemy.stats.mp <= 0) ||
+                    (e_skill != NULL && rg_fx_from_double(e_skill->mp_cost) > run->enemy.stats.mp);
     }
 
     e_sprite = run->enemy.sprite;
@@ -2119,13 +2276,16 @@ void rg_ui_draw_battle(const rg_ui_battle_t *state, const rg_game_run_t *run,
         }
     }
 
+    const char *enemy_name = (run->enemy.title[0] != '\0') ? run->enemy.title : "ENEMY";
     rg_ui_draw_battle_side(4, 4, false, run->player.character_class_name, run->player.level,
                            &run->player.stats, &p_gauge, run->player.build, p_total, p_next,
-                           RG_UI_COLOR_GOLD, p_status, rg_ui_char_sheet(), 0, p_slide, frame);
-    rg_ui_draw_battle_side(124, 4, true, "ENEMY", run->enemy.level, &run->enemy.stats, &e_gauge,
-                           run->enemy.build, e_total, e_next, RG_UI_COLOR_DANGER, e_status,
-                           rg_ui_enemy_sheet(), rg_ui_enemy_cell_by_sprite[e_sprite], e_slide,
-                           frame);
+                           RG_UI_COLOR_GOLD, p_status, p_fatigue, false, rg_ui_char_sheet(), 0,
+                           p_slide, frame);
+    rg_ui_draw_battle_side(124, 4, true, enemy_name, run->enemy.level, &run->enemy.stats, &e_gauge,
+                           run->enemy.build, e_total, e_next,
+                           run->enemy.is_boss ? RG_UI_COLOR_GOLD : RG_UI_COLOR_DANGER, e_status,
+                           e_fatigue, run->enemy.is_boss, rg_ui_enemy_sheet(),
+                           rg_ui_enemy_cell_by_sprite[e_sprite], e_slide, frame);
 
     /* Vertical divider: stops above the per-hit log band. */
     riv_draw_rect_fill(119, 2, 1, RG_UI_BATTLE_LOG_Y - 4, rg_ui_color(RG_UI_COLOR_BORDER));

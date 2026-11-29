@@ -17,18 +17,33 @@
  */
 
 #define RG_ENEMY_BUILD_SLOTS 5
+#define RG_ENEMY_TITLE_MAX 32
+
+typedef enum {
+    RG_ENEMY_ARCH_BRUISER = 0,
+    RG_ENEMY_ARCH_CASTER = 1,
+    RG_ENEMY_ARCH_HEXER = 2,
+    RG_ENEMY_ARCH_TANK = 3,
+    RG_ENEMY_ARCH_BOSS = 4
+} rg_enemy_archetype_t;
 
 typedef struct {
     int level;
     int sprite;
     int art_x;
     int art_y;
+    rg_enemy_archetype_t archetype;
+    bool is_boss;
+    char title[RG_ENEMY_TITLE_MAX];
     rg_stats_t stats;
     const rg_skill_def_t *build[RG_ENEMY_BUILD_SLOTS];
 } rg_enemy_t;
 
 void rg_enemy_create(rg_enemy_t *enemy, rg_rng_t *rng, int level, const rg_game_config_t *config,
                      const rg_database_t *database);
+
+void rg_enemy_create_boss(rg_enemy_t *enemy, rg_rng_t *rng, int level,
+                          const rg_game_config_t *config, const rg_database_t *database);
 
 /* The build skill at `slot_index`, or NULL when empty/out of range. */
 const rg_skill_def_t *rg_enemy_get_skill(const rg_enemy_t *enemy, int slot_index);

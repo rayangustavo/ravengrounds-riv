@@ -14,6 +14,8 @@
 static void test_skill_pool_matches_godot(void) {
     rg_database_t db;
     RG_CHECK(rg_test_load_database(&db));
+    /* The legacy Godot fixture was recorded with the 8 original base skills. */
+    db.base_skill_count = 8;
 
     rg_fixture_t fixture;
     RG_CHECK(rg_fixture_load(&fixture, "fixtures/skill_pool.csv"));
